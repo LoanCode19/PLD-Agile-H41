@@ -31,8 +31,9 @@ class Planification:
         demande: la demande chargée ; None tant qu'aucun fichier ne l'a été.
     """
 
-    def __init__(self, carte: RouteGraph):
+    def __init__(self, carte: RouteGraph, chemin_carte: str | None = None):
         self.carte = carte
+        self.chemin_carte = chemin_carte  # Chemin du fichier XML de la carte
         self.coursiers: dict[int, Coursier] = {}
         self.demande: DemandeLivraisons | None = None
 
