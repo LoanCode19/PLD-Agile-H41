@@ -3,7 +3,7 @@ import os
 import shutil
 import tempfile
 from pathlib import Path
-
+import json
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,10 +12,10 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from coursier.coursier import Coursier
 from erreurs import CarteNonChargee, ErreurMetier, LivraisonsInconnues, LivraisonsNonChargees
-from livraisons.parseur_livraisons import DemandeLivraisons
+from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
 from routeGraph.routeGraph import RouteGraph
-from tournee.tournee import Passage
+from tournee.tournee import Passage, Tournee
 
 logger = logging.getLogger(__name__)
 
@@ -117,7 +117,43 @@ def demande_chargee(p: Planification):
     return p.demande
 
 
-# --- Routes ----------------------------------------------------------------------
+
+def sauvegarder_planification(p: Planification, chemin: str):
+    """Sauvegarde la planification en JSON."""
+    data = {
+        "carte": p.carte, 
+        "demande": {
+            "adresse_entrepot": p.demande.adresse_entrepot,
+            "heure_depart": p.demande.heure_depart,
+            "livraisons": [
+                {
+                    "id": l.id,
+                    "adresse_enlevement": l.adresse_enlevement,
+                    "adresse_livraison": l.adresse_livraison,
+                    "duree_enlevement": l.duree_enlevement,
+                    "duree_livraison": l.duree_livraison,
+                }
+                for l in p.demande.livraisons
+            ]
+        },
+        "coursiers": [
+            {
+                "id": c.id,
+                "prenom": c.prenom,
+                "nom": c.nom,
+                "livraisons_ids": [l.id for l in c.livraisons],
+                "tournee": c.tournee.to_dict() if c.tournee else None
+            }
+            for c in p.coursiers.values()
+        ]
+    }
+    
+    with open(chemin, "w") as f:
+        json.dump(data, f, indent=2)
+
+
+
+# --- Routes ----------------s------------------------------------------------------
 
 @app.post("/api/upload-carte")
 async def upload_carte(file: UploadFile = File(...)):
@@ -125,7 +161,7 @@ async def upload_carte(file: UploadFile = File(...)):
     chargés sont oubliés. Si la carte est invalide, l'ancienne est conservée."""
     global planification
     carte = lire_upload(file, charger_carte)
-    planification = Planification(carte)
+    planification = Planification(carte, chemin_carte=file.filename)
     return {"intersections": carte.node_count, "troncons": carte.edge_count}
 
 
@@ -136,6 +172,13 @@ async def upload_livraisons(file: UploadFile = File(...)):
     p = planification_avec_carte()
     # charger_demandes vérifie le format ET que les adresses sont sur la carte
     return lire_upload(file, p.charger_demandes)
+
+
+@app.get("/api/demande", response_model=DemandeLivraisons)
+async def get_demande():
+    """Retourne la demande de livraisons chargée."""
+    p = planification_avec_carte()
+    return demande_chargee(p)
 
 
 @app.get("/api/route-graph")
@@ -228,3 +271,106 @@ def deleteAllLivraisons():
     for coursier in p.coursiers.values():
         coursier.livraisons = []
         coursier.tournee = None
+
+@app.post("/api/sauvegarderPlanification")
+def sauvegarder_planification(chemin: str = "./planification.json"):
+    """Sauvegarde la planification actuelle en JSON."""
+    p = planification_avec_carte()
+    demande_chargee(p)
+    
+    data = {
+        "carte": p.chemin_carte or "carte.xml",
+        "demande": {
+            "adresse_entrepot": p.demande.adresse_entrepot,
+            "heure_depart": p.demande.heure_depart,
+            "livraisons": [
+                {
+                    "id": l.id,
+                    "adresse_enlevement": l.adresse_enlevement,
+                    "adresse_livraison": l.adresse_livraison,
+                    "duree_enlevement": l.duree_enlevement,
+                    "duree_livraison": l.duree_livraison,
+                }
+                for l in p.demande.livraisons
+            ]
+        },
+        "coursiers": [
+            {
+                "id": c.id,
+                "prenom": c.prenom,
+                "nom": c.nom,
+                "livraisons_ids": [l.id for l in c.livraisons],
+                "tournee": None
+            }
+            for c in p.coursiers.values()
+        ]
+    }
+    
+    with open(chemin, "w") as f:
+        json.dump(data, f, indent=2)
+    
+    return {"status": "ok"}
+
+@app.post("/api/importerPlanification")
+def importer_planification(file: UploadFile = File(...)):
+    """Importe une planification sauvegardée : réinitialise TOUT et restaure
+    les livraisons, coursiers et tournées.
+    """
+    global planification
+    
+    contenu = file.file.read()
+    donnees = json.loads(contenu)
+    
+    # Vérifier que le fichier est valide
+    if "demande" not in donnees or "coursiers" not in donnees:
+        raise FichierInvalide("Fichier de sauvegarde invalide")
+    
+    # Si une carte existe, la réutiliser ; sinon, l'importation échoue
+    if planification is None:
+        raise CarteNonChargee()
+    
+    p = planification
+    
+    # Restaurer la demande de livraisons
+    demande_data = donnees["demande"]
+    p.demande = DemandeLivraisons(
+        adresse_entrepot=demande_data["adresse_entrepot"],
+        heure_depart=demande_data["heure_depart"],
+        livraisons=[
+            Livraison(
+                id=liv["id"],
+                adresse_enlevement=liv["adresse_enlevement"],
+                adresse_livraison=liv["adresse_livraison"],
+                duree_enlevement=liv["duree_enlevement"],
+                duree_livraison=liv["duree_livraison"]
+            )
+            for liv in demande_data["livraisons"]
+        ]
+    )
+    
+    # Effacer tous les anciens coursiers et les recréer
+    p.coursiers.clear()
+    
+    for coursier_data in donnees["coursiers"]:
+        coursier = Coursier(id=coursier_data["id"])
+        coursier.prenom = coursier_data["prenom"]
+        coursier.nom = coursier_data["nom"]
+        
+        # Retrouver les livraisons assignées par leurs ids
+        par_id = {l.id: l for l in p.demande.livraisons}
+        coursier.livraisons = [
+            par_id[lid] for lid in coursier_data["livraisons_ids"]
+            if lid in par_id
+        ]
+        
+        p.coursiers[coursier.id] = coursier
+    
+    # Recalculer les tournées pour tous les coursiers qui ont des livraisons
+    for coursier in p.coursiers.values():
+        if coursier.livraisons:
+            try:
+                p.calculer_tournee(coursier.id)
+            except Exception:
+                pass  # Si le calcul échoue, on continue sans tournée pour ce coursier
+    
+    return {"status": "ok", "message": "Planification importée avec succès"}
