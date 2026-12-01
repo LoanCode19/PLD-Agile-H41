@@ -1,5 +1,6 @@
 import './displayLivreurs.css';
 import { API, appelerApi } from './api.js';
+import { couleurCoursier } from './couleurs.js';
 
 // Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
 // et, en bas, un formulaire pour en ajouter un.
@@ -57,6 +58,8 @@ export function setupLivreurs(zone, { onChange } = {}) {
       const initiales = document.createElement('span');
       initiales.className = 'livreur-avatar';
       initiales.setAttribute('aria-hidden', 'true');
+      // Même couleur que ses tournées sur la carte (liée à l'id du coursier).
+      initiales.style.background = couleurCoursier(coursier.id);
       initiales.textContent = `${coursier.prenom?.[0] ?? ''}${coursier.nom?.[0] ?? ''}`.toUpperCase() || '?';
 
       const texte = document.createElement('div');
