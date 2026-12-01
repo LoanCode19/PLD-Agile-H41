@@ -2,6 +2,7 @@ import { displayLivraisons, lireAssignations } from './displayLivraisons.js';
 import { displayTournees, displayPointsNonAssignes } from './displayTournees.js';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import './chargement.css';
 import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi } from './api.js';
 import { setupAjoutLivraison } from './ajoutLivraison.js';
@@ -27,9 +28,6 @@ document.querySelector('#app').innerHTML = `
     <div id="erreur-livraisons" style="color: red; font-size: 15px; margin-top: 4px;"></div>
   </div>
 
-  
-  
-
   <div id="zone-tournees"></div>
   <h2>Carte de Lyon</h2>
   <div id="map" style="height: 500px;"></div>
@@ -40,7 +38,13 @@ document.querySelector('#app').innerHTML = `
     <h2>Liste des livraisons</h2>
     <div id="livraisons">Aucune livraison chargée.</div>
   </section>
-  <button id="bouton-tournees" disabled>Calculer les tournées</button>
+  <div class="ligne-calcul">
+    <button id="bouton-tournees" disabled>Calculer les tournées</button>
+    <span id="indicateur-chargement" hidden>
+      <span class="spinner">${'<i></i>'.repeat(12)}</span>
+      Calcul en cours, veuillez patienter...
+    </span>
+  </div>
   <br>
   Tu peux enregister la planification ici : <button id="sauvegarder-planification" disabled>Sauvegarder la planification</button>
 
@@ -55,8 +59,12 @@ const statut = document.getElementById('statut');
 const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
 const erreurLivraisons = document.getElementById('erreur-livraisons');
+const indicateurChargement = document.getElementById('indicateur-chargement');
 const boutonSauvegarderPlanification = document.getElementById('sauvegarder-planification');
 let carteChargee = false;
+
+// L'indicateur n'apparaît que si le calcul dure plus de 1s.
+const DELAI_INDICATEUR_MS = 1000;
 
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
 // gardée pour réafficher la liste quand les livreurs changent.
@@ -173,7 +181,10 @@ boutonTournees.addEventListener('click', async () => {
   const assignations = lireAssignations(zoneLivraisons);
 
   boutonTournees.disabled = true;
-  statut.textContent = 'Calcul des tournées en cours...';
+  // Affiche l'indicateur seulement si le calcul n'est pas fini au bout de 1s.
+  const minuteurIndicateur = setTimeout(() => {
+    indicateurChargement.hidden = false;
+  }, DELAI_INDICATEUR_MS);
   try {
     // Le vidage doit être terminé avant les assignations (await).
     await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
@@ -200,6 +211,10 @@ boutonTournees.addEventListener('click', async () => {
     // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
     boutonTournees.disabled = plusDeDonnees;
+  } finally {
+    // Succès ou erreur : on annule le minuteur (si < 1s, rien ne s'affiche) et on cache l'indicateur.
+    clearTimeout(minuteurIndicateur);
+    indicateurChargement.hidden = true;
   }
 });
 
