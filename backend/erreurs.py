@@ -53,6 +53,12 @@ class FichierLivraisonsInvalide(FichierInvalide):
     code = "LIVRAISONS_INVALIDES"
 
 
+class FichierSauvegardeInvalide(FichierInvalide):
+    """Le fichier de sauvegarde d'une planification est invalide."""
+
+    code = "SAUVEGARDE_INVALIDE"
+
+
 class AdressesInconnues(ErreurMetier):
     """Des adresses de la demande n'existent pas sur la carte chargee."""
 

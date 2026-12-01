@@ -15,7 +15,6 @@ export class ErreurApi extends Error {
   }
 }
 
-// fetch + vérification de la réponse. Renvoie le JSON, ou lance une ErreurApi.
 export async function appelerApi(url, options = {}) {
   let response;
   try {
@@ -24,7 +23,6 @@ export async function appelerApi(url, options = {}) {
     throw new ErreurApi('RESEAU', "Impossible de contacter l'API (backend démarré ?)");
   }
 
-  // .catch : une réponse sans corps JSON ne doit pas masquer le statut HTTP.
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const e = data?.erreur;

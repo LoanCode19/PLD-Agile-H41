@@ -100,6 +100,7 @@ document.querySelector('#app').innerHTML = `
 
 const fileInputCarte = document.getElementById('fileInputCarte');
 const fileInputLivraison = document.getElementById('fileInputLivraison');
+const fileInputPlanification = document.getElementById('importer-planification');
 const boutonTournees = document.getElementById('bouton-tournees');
 const zoneStatut = document.getElementById('zone-statut');
 const statut = document.getElementById('statut');
@@ -107,6 +108,8 @@ const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
 const badgeLivraisons = document.getElementById('badge-livraisons');
 const badgeLivreurs = document.getElementById('badge-livreurs');
+const erreurLivraisons = document.getElementById('erreur-livraisons');
+const boutonSauvegarderPlanification = document.getElementById('sauvegarder-planification');
 let carteChargee = false;
 
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
@@ -301,6 +304,7 @@ boutonTournees.addEventListener('click', async () => {
       ? 'Aucune livraison assignée : seules les livraisons non assignées sont affichées.'
       : 'Tournées calculées.', 'ok');
     boutonTournees.disabled = false;
+    boutonSauvegarderPlanification.disabled = false;
   } catch (e) {
     // Une partie des assignations a pu être faite : on n'affiche rien de faux.
     effacerTournee();
@@ -310,6 +314,49 @@ boutonTournees.addEventListener('click', async () => {
     // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
     boutonTournees.disabled = plusDeDonnees;
+  }
+});
+
+fileInputPlanification.addEventListener('change', async () => {
+  const file = fileInputPlanification.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    await appelerApi(`${API}/importerPlanification`, { method: 'POST', body: formData });
+    
+    // Vider l'affichage précédent
+    effacerTournee();
+    zoneLivraisons.replaceChildren();
+    
+    // Recharger la demande et les livreurs
+    demandeCourante = await appelerApi(`${API}/demande`);
+    const coursiers = await appelerApi(`${API}/coursiers`);
+    afficherLivraisons(coursiers);
+    
+    // Afficher les tournées
+    displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
+    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    
+    statut.textContent = 'Planification importée.';
+    statut.style.color = '#333';
+  } catch (e) {
+    afficherErreur(e, statut);
+  } finally {
+    boutonTournees.disabled = false;
+  }
+});
+boutonSauvegarderPlanification.disabled = true;
+boutonSauvegarderPlanification.addEventListener('click', async () => {
+  const nom = prompt('Nom du fichier à enregistrer :', 'planification.json');
+  if (!nom) return;
+  
+  try {
+    await appelerApi(`${API}/sauvegarderPlanification?chemin=./${nom}`, { method: 'POST' });
+    statut.textContent = 'Planification sauvegardée.';
+    statut.style.color = '#333';
+  } catch (e) {
+    afficherErreur(e, statut);
   }
 });
 

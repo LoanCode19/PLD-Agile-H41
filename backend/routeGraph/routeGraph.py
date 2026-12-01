@@ -65,7 +65,16 @@ class RouteGraph:
             raise FichierCarteInvalide(f"XML mal formé : {e}") from e
         except OSError as e:
             raise FichierCarteInvalide(f"Lecture impossible du fichier : {e}") from e
+        self.construct_from_element(root)
 
+    def construct_from_element(self, root: ET.Element):
+        """Remplit le graphe depuis un élément XML déjà lu, contenant les
+        <noeud> et <troncon> (la racine <reseau> d'un fichier de plan, ou
+        l'élément <reseau> d'une sauvegarde de planification).
+
+        Raises:
+            FichierCarteInvalide: comme construct_from_xml (sauf lecture).
+        """
         # `contexte` situe l'erreur dans le fichier pour le message affiché
         # à l'utilisateur (ex : "Noeud 12 : attribut 'latitude' manquant").
         for index, node in enumerate(root.findall('noeud'), start=1):
