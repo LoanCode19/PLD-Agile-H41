@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi } from './api.js';
+import { setupAjoutLivraison } from './ajoutLivraison.js';
 
 function afficherErreur(e, zoneAffichage) {
   if (!(e instanceof ErreurApi)) {
@@ -35,6 +36,8 @@ document.querySelector('#app').innerHTML = `
     <h2>Liste des livraisons</h2>
     <div id="livraisons">Aucune livraison chargée.</div>
   </section>
+
+  <div id="ajout-livraison"></div>
 `;
 
 const fileInputCarte = document.getElementById('fileInputCarte');
@@ -193,3 +196,5 @@ boutonTournees.addEventListener('click', async () => {
 // Quand les livreurs changent, les listes déroulantes sont mises à jour
 // (les choix en cours sont gardés).
 setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
+
+setupAjoutLivraison(document.getElementById('ajout-livraison'));
