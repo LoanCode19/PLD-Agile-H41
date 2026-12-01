@@ -243,7 +243,7 @@ button, select, input { font: inherit; }
   background: #0f172a; color: #fff; font-size: 14px; font-weight: 600; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: 6px;
 }
-.bouton-principal:disabled { opacity: .55; cursor: wait; }
+.bouton-principal:disabled { opacity: .55; cursor: not-allowed; }
 .message { min-height: 18px; margin: 0; font-size: 13px; font-weight: 600; }
 .message.error { color: #b91c1c; }
 .message.success { color: #15803d; }
