@@ -85,6 +85,22 @@ button, select, input { font: inherit; }
 .statut[data-etat="attente"] .statut-point { background: #d97706; }
 .statut[data-etat="erreur"] .statut-point { background: #dc2626; }
 .statut[data-etat="erreur"] { color: #b91c1c; font-weight: 600; }
+/* Import / export de la planification, à droite de la barre. */
+.actions-fichier {
+  flex: none; display: flex; align-items: center; gap: 6px;
+  padding-left: 12px; border-left: 1px solid #e2e8f0;
+}
+.bouton-secondaire {
+  height: 36px; display: flex; align-items: center; gap: 6px;
+  padding: 0 12px; border: 1px solid #e2e8f0; border-radius: 10px;
+  background: #f8fafc; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.bouton-secondaire:hover { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+.bouton-secondaire:disabled { background: #f8fafc; border-color: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+/* Le <input type=file> est caché : c'est son <label> qui sert de bouton. */
+.bouton-secondaire input { display: none; }
+.bouton-secondaire:focus-within { outline: 2px solid #93c5fd; }
+
 /* Deux lignes au plus : le texte complet reste dans le title. */
 #statut {
   margin: 0;

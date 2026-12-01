@@ -18,6 +18,9 @@ const ICONE_CALCUL = svg(16, '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M2
 const ICONE_COLIS = svg(22, '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>', 1.9);
 const ICONE_LIVREURS = svg(22, '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>', 1.9);
 const ICONE_FERMER = svg(18, '<path d="M15 18 9 12l6-6"/>');
+// Import : flèche qui entre dans le bac ; export : flèche qui en sort.
+const ICONE_IMPORT = svg(16, '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="m7 11 5 5 5-5"/><path d="M12 4v12"/>');
+const ICONE_EXPORT = svg(16, '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="m7 9 5-5 5 5"/><path d="M12 4v12"/>');
 
 document.querySelector('#app').innerHTML = `
   <div class="app">
@@ -58,6 +61,16 @@ document.querySelector('#app').innerHTML = `
       <div class="statut" id="zone-statut" role="status">
         <span class="statut-point"></span>
         <p id="statut">Commencez par uploader une carte.</p>
+      </div>
+
+      <div class="actions-fichier" role="group" aria-label="Planification">
+        <label class="bouton-secondaire" title="Importer une planification (.xml)">
+          ${ICONE_IMPORT}<span>Importer</span>
+          <input type="file" id="importer-planification" accept=".xml" />
+        </label>
+        <button type="button" class="bouton-secondaire" id="sauvegarder-planification" title="Exporter la planification (.xml)">
+          ${ICONE_EXPORT}<span>Exporter</span>
+        </button>
       </div>
     </header>
 
