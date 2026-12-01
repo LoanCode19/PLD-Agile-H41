@@ -250,4 +250,20 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 // (les choix en cours sont gardés).
 setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
 
-setupAjoutLivraison(document.getElementById('ajout-livraison'));
+setupAjoutLivraison(
+  document.getElementById('ajout-livraison'),
+  async demande => {
+    demandeCourante = demande;
+
+    afficherLivraisons(
+      await appelerApi(`${API}/coursiers`)
+    );
+
+    boutonTournees.disabled = false;
+
+    statut.textContent =
+      'Livraison ajoutée. Choisissez un coursier, puis calculez les tournées.';
+
+    statut.style.color = '#333';
+  }
+);
