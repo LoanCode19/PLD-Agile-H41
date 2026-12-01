@@ -5,8 +5,10 @@ import { couleurCoursier } from './couleurs.js';
 // Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
 // et, en bas, un formulaire pour en ajouter un.
 // `onChange(coursiers)` est appelé à chaque fois que la liste des coursiers
-// est relue depuis le backend (au démarrage, après un ajout ou un clic sur « Actualiser »).
-export function setupLivreurs(zone, { onChange } = {}) {
+// est relue depuis le backend (au démarrage, après un ajout ou une resynchronisation).
+// `onActualiser()` : appelé par le bouton « Actualiser la liste » (par défaut,
+// relit seulement les coursiers).
+export function setupLivreurs(zone, { onChange, onActualiser } = {}) {
   zone.innerHTML = `
     <ul id="livreur-table" class="livreur-liste defile"></ul>
     <div class="livreur-actualiser">
@@ -83,18 +85,24 @@ export function setupLivreurs(zone, { onChange } = {}) {
   async function chargerCoursiers() {
     try {
       coursiersConnus = await appelerApi(`${API}/coursiers`);
-      afficherTable();
-      onChange?.(coursiersConnus);
-      return true;
     } catch (error) {
-      afficherMessage(error.message, 'error');
-      return false;
+      // Pas de carte côté backend (ex. il vient de redémarrer) : il n'a donc
+      // plus aucun coursier. On vide la liste au lieu de garder l'ancienne.
+      if (error.code !== 'CARTE_NON_CHARGEE') {
+        afficherMessage(error.message, 'error');
+        return false;
+      }
+      coursiersConnus = [];
     }
+    afficherTable();
+    onChange?.(coursiersConnus);
+    return true;
   }
 
   afficherBouton.addEventListener('click', async () => {
     afficherMessage('');
-    await chargerCoursiers();
+    if (onActualiser) await onActualiser();
+    else await chargerCoursiers();
   });
 
   formulaire.addEventListener('submit', async (event) => {

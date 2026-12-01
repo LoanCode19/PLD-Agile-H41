@@ -147,6 +147,9 @@ function afficherStatut(texte, etat = '') {
 
 function afficherErreur(e, zoneAffichage) {
   const texte = e instanceof ErreurApi ? `Erreur : ${e.message}` : 'Erreur inconnue';
+  // Le backend n'a plus la carte ou les livraisons affichées (ex. redémarrage) :
+  // on remet l'affichage en accord avec lui.
+  if (e?.code === 'CARTE_NON_CHARGEE' || e?.code === 'LIVRAISONS_NON_CHARGEES') synchroniser();
   if (zoneAffichage === statut) {
     afficherStatut(texte, 'erreur');
     return;
@@ -181,8 +184,11 @@ function ouvrirOnglet(nom) {
   onglets.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.onglet === nom)));
   tiroir.querySelectorAll('[data-panneau]').forEach(p => { p.hidden = p.dataset.panneau !== nom; });
 }
-onglets.forEach(b => b.addEventListener('click', () =>
-  ouvrirOnglet(ongletOuvert === b.dataset.onglet ? null : b.dataset.onglet)));
+onglets.forEach(b => b.addEventListener('click', () => {
+  const nom = ongletOuvert === b.dataset.onglet ? null : b.dataset.onglet;
+  ouvrirOnglet(nom);
+  if (nom) synchroniser(); // le panneau montre l'état actuel du backend
+}));
 document.getElementById('fermer-tiroir').addEventListener('click', () => ouvrirOnglet(null));
 
 // Initialisation de la carte de Lyon. Le zoom passe à droite : à gauche il
@@ -222,6 +228,56 @@ function viderLivraisons() {
   badgeLivraisons.textContent = '';
 }
 
+// Remet l'affichage « sans livraisons » (tournée, liste, étape 2, boutons).
+function oublierLivraisons() {
+  effacerTournee();
+  viderLivraisons();
+  marquerEtape('livraisons', null);
+  fileInputLivraison.value = '';
+  boutonTournees.disabled = true;
+  boutonSauvegarderPlanification.disabled = true;
+  ajout.activer(false);
+}
+
+// Remet l'affichage « sans carte » (en plus de « sans livraisons »).
+function oublierCarte() {
+  oublierLivraisons();
+  carteChargee = false;
+  marquerEtape('carte', null);
+}
+
+// Relit l'état du backend et efface ce qu'il n'a plus : coursiers, carte,
+// livraisons. Utile quand le backend a redémarré (il perd tout) sans que la
+// page soit rechargée. Appelée à l'ouverture d'un onglet, au retour sur la
+// page, sur « Actualiser la liste » et quand une requête signale qu'une
+// donnée manque. Si le backend est injoignable, on ne touche à rien.
+let synchroEnCours = false;
+async function synchroniser() {
+  if (synchroEnCours) return; // évite les relectures en rafale
+  synchroEnCours = true;
+  try {
+    await livreurs.recharger(); // liste vidée si le backend n'a plus de carte
+    if (!carteChargee) return; // rien d'autre d'affiché à vérifier
+    try {
+      await appelerApi(`${API}/demande`);
+    } catch (e) {
+      if (e.code === 'CARTE_NON_CHARGEE') {
+        oublierCarte();
+        afficherStatut(
+          'Le serveur a perdu ses données (redémarrage ?) : rechargez la carte et les livraisons.', 'erreur');
+      } else if (e.code === 'LIVRAISONS_NON_CHARGEES' && demandeCourante) {
+        oublierLivraisons();
+        afficherStatut("Le serveur n'a plus de livraisons : rechargez-les.", 'erreur');
+      }
+    }
+  } finally {
+    synchroEnCours = false;
+  }
+}
+
+// Retour sur l'onglet du navigateur : le backend a pu changer entre-temps.
+window.addEventListener('focus', synchroniser);
+
 // Réaffiche la liste des livraisons avec les coursiers donnés
 // (rien à faire tant qu'aucune livraison n'est chargée).
 function afficherLivraisons(coursiers) {
@@ -239,13 +295,9 @@ fileInputCarte.addEventListener('change', async () => {
     const data = await uploader(fileInputCarte, `${API}/upload-carte`);
     carteChargee = true;
     marquerEtape('carte', nomFichier);
-    effacerTournee();
-    viderLivraisons();
-    marquerEtape('livraisons', null);
-    fileInputLivraison.value = ''; // réinitialise le champ pour forcer l'utilisateur à re-sélectionner un fichier
-    boutonTournees.disabled = true;
-    boutonSauvegarderPlanification.disabled = true; // nouvelle carte = plus de livraisons à exporter
-    ajout.activer(false);
+    // Nouvelle carte = plus de livraisons ni de coursiers côté backend.
+    oublierLivraisons();
+    livreurs.recharger();
     afficherStatut(
       `Carte chargée (${data.intersections} intersections). Uploadez maintenant les livraisons.`, 'ok');
   } catch (e) {
@@ -420,7 +472,10 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 
 // Quand les livreurs changent, les listes déroulantes sont mises à jour
 // (les choix en cours sont gardés).
-const livreurs = setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
+const livreurs = setupLivreurs(document.getElementById('livreurs'), {
+  onChange: afficherLivraisons,
+  onActualiser: synchroniser,
+});
 
 // Ajout manuel d'une livraison : le backend renvoie la demande complétée.
 // La nouvelle livraison n'est assignée à personne ; les choix en cours dans
@@ -443,3 +498,54 @@ const ajout = setupAjoutLivraison(
       'Livraison ajoutée. Choisissez un coursier, puis calculez les tournées.', 'ok');
   }
 );
+
+// Au chargement de la page : le backend garde sa planification en mémoire
+// (carte, demande, coursiers et tournées) même quand on actualise la page.
+// On la relit pour réafficher ce qu'il a déjà, au lieu de repartir de zéro.
+// Le backend ne garde pas les noms des fichiers : les étapes affichent
+// « Carte chargée » / « Livraisons chargées ».
+async function restaurerDepuisBackend() {
+  let demande;
+  try {
+    demande = await appelerApi(`${API}/demande`);
+  } catch (e) {
+    // Carte chargée mais pas de livraisons : on reprend à l'étape 2.
+    if (e.code === 'LIVRAISONS_NON_CHARGEES') {
+      carteChargee = true;
+      marquerEtape('carte', 'Carte chargée');
+      afficherStatut('Carte déjà chargée sur le serveur. Uploadez maintenant les livraisons.', 'ok');
+    }
+    // Pas de carte (ou backend injoignable) : la page reste dans son état initial.
+    return;
+  }
+
+  carteChargee = true;
+  demandeCourante = demande;
+  marquerEtape('carte', 'Carte chargée');
+  marquerEtape('livraisons', 'Livraisons chargées');
+  badgeLivraisons.textContent = demande.livraisons.length;
+  // Relit les coursiers : les listes déroulantes reprennent les assignations
+  // du backend (celles du dernier calcul).
+  await livreurs.recharger();
+  boutonTournees.disabled = false;
+  boutonSauvegarderPlanification.disabled = false;
+  ajout.activer(true);
+
+  // Tournées déjà calculées : on les redessine (avec les points non assignés),
+  // comme après un clic sur « Calculer ».
+  try {
+    const coursiers = await appelerApi(`${API}/tournee`);
+    if (coursiers.some(c => c.tournee?.chemin?.length > 0)) {
+      displayTournees(coursiers, tourneeLayer, zoneTournees);
+      displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+      afficherStatut('Planification du serveur rechargée, avec ses tournées.', 'ok');
+      return;
+    }
+  } catch {
+    // Tournées illisibles : on garde au moins les livraisons affichées.
+  }
+  afficherStatut(
+    'Livraisons du serveur rechargées. Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
+}
+
+restaurerDepuisBackend();
