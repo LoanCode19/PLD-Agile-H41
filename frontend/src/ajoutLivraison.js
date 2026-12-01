@@ -62,16 +62,13 @@ export function setupAjoutLivraison(zone) {
         formulaire.elements.duree_livraison.valueAsNumber
     };
 
+    const params = new URLSearchParams(livraison);
+
     boutonAjouter.disabled = true;
 
     try {
-      // URL provisoire, à confirmer avec le backend.
-      await appelerApi(`${API}/add-livraison`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(livraison)
+      await appelerApi(`${API}/addNewDelivery?${params}`, {
+        method: 'POST'
       });
 
       message.textContent = 'Livraison ajoutée avec succès.';
