@@ -139,4 +139,12 @@ export function setupLivreurs(zone, { onChange } = {}) {
 
   // Liste chargée dès le démarrage (si le backend répond).
   chargerCoursiers();
+
+  // Permet de relire la liste depuis l'extérieur (ex. après un import).
+  return {
+    recharger() {
+      afficherMessage('');
+      return chargerCoursiers();
+    }
+  };
 }

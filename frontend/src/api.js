@@ -34,3 +34,24 @@ export async function appelerApi(url, options = {}) {
   }
   return data;
 }
+
+// Comme appelerApi, mais pour une réponse fichier (ex. l'export XML) :
+// renvoie le contenu en Blob. Les erreurs, elles, arrivent toujours en JSON.
+export async function telechargerApi(url, options = {}) {
+  let response;
+  try {
+    response = await fetch(url, options);
+  } catch {
+    throw new ErreurApi('RESEAU', "Impossible de contacter l'API (backend démarré ?)");
+  }
+
+  if (!response.ok) {
+    const e = (await response.json().catch(() => null))?.erreur;
+    throw new ErreurApi(
+      e?.code ?? 'INCONNUE',
+      e?.message ?? `Erreur ${response.status}`,
+      e?.details
+    );
+  }
+  return response.blob();
+}

@@ -4,7 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './app.css';
 import { setupLivreurs } from './displayLivreurs.js';
-import { API, ErreurApi, appelerApi } from './api.js';
+import { API, ErreurApi, appelerApi, telechargerApi } from './api.js';
 import { setupAjoutLivraison } from './ajoutLivraison.js';
 
 // Icônes (traits SVG, prennent la couleur du texte via currentColor).
@@ -121,7 +121,6 @@ const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
 const badgeLivraisons = document.getElementById('badge-livraisons');
 const badgeLivreurs = document.getElementById('badge-livreurs');
-const erreurLivraisons = document.getElementById('erreur-livraisons');
 const boutonSauvegarderPlanification = document.getElementById('sauvegarder-planification');
 let carteChargee = false;
 
@@ -236,6 +235,7 @@ fileInputCarte.addEventListener('change', async () => {
     marquerEtape('livraisons', null);
     fileInputLivraison.value = ''; // réinitialise le champ pour forcer l'utilisateur à re-sélectionner un fichier
     boutonTournees.disabled = true;
+    boutonSauvegarderPlanification.disabled = true; // nouvelle carte = plus de livraisons à exporter
     afficherStatut(
       `Carte chargée (${data.intersections} intersections). Uploadez maintenant les livraisons.`, 'ok');
   } catch (e) {
@@ -271,12 +271,14 @@ fileInputLivraison.addEventListener('change', async () => {
     viderLivraisons();
     marquerEtape('livraisons', null);
     boutonTournees.disabled = true;
+    boutonSauvegarderPlanification.disabled = true;
     return;
   } finally {
     fileInputLivraison.value = ''; // pour que re-choisir le même fichier relance l'upload
   }
   marquerEtape('livraisons', nomFichier);
   badgeLivraisons.textContent = demandeCourante.livraisons.length;
+  boutonSauvegarderPlanification.disabled = false;
 
   try {
     afficherLivraisons(await appelerApi(`${API}/coursiers`));
@@ -317,7 +319,6 @@ boutonTournees.addEventListener('click', async () => {
       ? 'Aucune livraison assignée : seules les livraisons non assignées sont affichées.'
       : 'Tournées calculées.', 'ok');
     boutonTournees.disabled = false;
-    boutonSauvegarderPlanification.disabled = false;
   } catch (e) {
     // Une partie des assignations a pu être faite : on n'affiche rien de faux.
     effacerTournee();
@@ -330,51 +331,74 @@ boutonTournees.addEventListener('click', async () => {
   }
 });
 
+// 4. Import : remplace toute la planification (carte, demande, coursiers et
+// leurs livraisons). Le backend ne recalcule pas les tournées : on affiche
+// les livraisons avec les assignations importées, puis l'utilisateur lance
+// le calcul. Si le fichier est refusé, le backend garde la planification
+// actuelle : on ne touche donc à rien et on affiche juste l'erreur.
 fileInputPlanification.addEventListener('change', async () => {
-  const file = fileInputPlanification.files[0];
-  if (!file) return;
-  const formData = new FormData();
-  formData.append('file', file);
+  if (fileInputPlanification.files.length === 0) return; // l'utilisateur a annulé la sélection du fichier
+
+  const nomFichier = fileInputPlanification.files[0].name;
+  let resume;
   try {
-    await appelerApi(`${API}/importerPlanification`, { method: 'POST', body: formData });
-    
-    // Vider l'affichage précédent
-    effacerTournee();
-    zoneLivraisons.replaceChildren();
-    
-    // Recharger la demande et les livreurs
+    resume = await uploader(fileInputPlanification, `${API}/importerPlanification`);
+  } catch (e) {
+    afficherErreur(e, statut);
+    return;
+  } finally {
+    fileInputPlanification.value = ''; // pour que re-choisir le même fichier relance l'import
+  }
+
+  // La planification a changé côté backend : on repart d'un affichage vide.
+  carteChargee = true;
+  effacerTournee();
+  zoneLivraisons.replaceChildren(); // vide les listes : les choix viendront du fichier importé
+  marquerEtape('carte', nomFichier);
+  marquerEtape('livraisons', nomFichier);
+
+  try {
     demandeCourante = await appelerApi(`${API}/demande`);
-    const coursiers = await appelerApi(`${API}/coursiers`);
-    afficherLivraisons(coursiers);
-    
-    // Afficher les tournées
-    displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
-    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
-    
-    statut.textContent = 'Planification importée.';
-    statut.style.color = '#333';
+    badgeLivraisons.textContent = demandeCourante.livraisons.length;
+    // Relit les livreurs : met à jour le panneau Livreurs et, via onChange,
+    // les listes déroulantes (préremplies avec les assignations importées).
+    if (!(await livreurs.recharger())) throw new ErreurApi('INCONNUE', 'Impossible de relire les livreurs');
+  } catch (e) {
+    afficherErreur(e, statut);
+    return;
+  }
+
+  boutonTournees.disabled = false;
+  boutonSauvegarderPlanification.disabled = false;
+  ouvrirOnglet('livraisons');
+  afficherStatut(
+    `Planification importée (${resume.livraisons} livraison(s), ${resume.coursiers} livreur(s)). ` +
+    'Calculez les tournées pour les afficher.', 'ok');
+});
+
+// 5. Export : le backend renvoie la planification en XML ; on la propose au
+// téléchargement sous le nom planification.xml (lien <a download> temporaire).
+boutonSauvegarderPlanification.disabled = true; // actif dès que des livraisons sont chargées
+boutonSauvegarderPlanification.addEventListener('click', async () => {
+  boutonSauvegarderPlanification.disabled = true;
+  try {
+    const fichier = await telechargerApi(`${API}/exporterPlanification`);
+    const url = URL.createObjectURL(fichier);
+    const lien = document.createElement('a');
+    lien.href = url;
+    lien.download = 'planification.xml';
+    lien.click();
+    URL.revokeObjectURL(url);
+    afficherStatut('Planification exportée (planification.xml).', 'ok');
   } catch (e) {
     afficherErreur(e, statut);
   } finally {
-    boutonTournees.disabled = false;
-  }
-});
-boutonSauvegarderPlanification.disabled = true;
-boutonSauvegarderPlanification.addEventListener('click', async () => {
-  const nom = prompt('Nom du fichier à enregistrer :', 'planification.json');
-  if (!nom) return;
-  
-  try {
-    await appelerApi(`${API}/sauvegarderPlanification?chemin=./${nom}`, { method: 'POST' });
-    statut.textContent = 'Planification sauvegardée.';
-    statut.style.color = '#333';
-  } catch (e) {
-    afficherErreur(e, statut);
+    boutonSauvegarderPlanification.disabled = false;
   }
 });
 
 // Quand les livreurs changent, les listes déroulantes sont mises à jour
 // (les choix en cours sont gardés).
-setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
+const livreurs = setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
 
 setupAjoutLivraison(document.getElementById('ajout-livraison'));
