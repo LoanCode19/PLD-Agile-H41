@@ -3,6 +3,7 @@ import { displayTournees, displayPointsNonAssignes } from './displayTournees.js'
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import './app.css';
+import './chargement.css';
 import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi, telechargerApi } from './api.js';
 import { setupAjoutLivraison } from './ajoutLivraison.js';
@@ -89,6 +90,10 @@ document.querySelector('#app').innerHTML = `
       <main class="zone-carte">
         <div id="map"></div>
         <div id="zone-tournees" class="zone-tournees"></div>
+        <div id="indicateur-chargement" role="status" hidden>
+          <span class="spinner" aria-hidden="true">${'<i></i>'.repeat(12)}</span>
+          Calcul en cours, veuillez patienter...
+        </div>
 
         <aside id="tiroir" class="tiroir" hidden>
           <div class="tiroir-entete">
@@ -121,8 +126,12 @@ const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
 const badgeLivraisons = document.getElementById('badge-livraisons');
 const badgeLivreurs = document.getElementById('badge-livreurs');
+const indicateurChargement = document.getElementById('indicateur-chargement');
 const boutonSauvegarderPlanification = document.getElementById('sauvegarder-planification');
 let carteChargee = false;
+
+// L'indicateur n'apparaît que si le calcul dure plus de 1s.
+const DELAI_INDICATEUR_MS = 1000;
 
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
 // gardée pour réafficher la liste quand les livreurs changent.
@@ -306,6 +315,10 @@ boutonTournees.addEventListener('click', async () => {
 
   boutonTournees.disabled = true;
   afficherStatut('Calcul des tournées en cours...', 'attente');
+  // Affiche l'indicateur seulement si le calcul n'est pas fini au bout de 1s.
+  const minuteurIndicateur = setTimeout(() => {
+    indicateurChargement.hidden = false;
+  }, DELAI_INDICATEUR_MS);
   try {
     // Le vidage doit être terminé avant les assignations (await).
     await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
@@ -331,6 +344,10 @@ boutonTournees.addEventListener('click', async () => {
     // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
     boutonTournees.disabled = plusDeDonnees;
+  } finally {
+    // Succès ou erreur : on annule le minuteur (si < 1s, rien ne s'affiche) et on cache l'indicateur.
+    clearTimeout(minuteurIndicateur);
+    indicateurChargement.hidden = true;
   }
 });
 

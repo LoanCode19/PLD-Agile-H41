@@ -1,0 +1,59 @@
+/* Indicateur de chargement affiché quand le calcul des tournées dure plus
+   d'1s : pastille posée sur la carte, en haut à droite à côté du zoom (le
+   tiroir latéral, à gauche, ne la cache jamais). */
+#indicateur-chargement {
+  position: absolute; top: 10px; right: 60px;
+  z-index: 1050; /* au-dessus de la carte, sous le tiroir latéral */
+  display: flex; align-items: center; gap: 10px;
+  height: 40px; padding: 0 16px;
+  border-radius: 999px; background: #fff;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, .18);
+  font-size: 13px; font-weight: 600; color: #0f172a;
+  white-space: nowrap;
+}
+
+/* display: flex écraserait l'attribut hidden : on le rétablit. */
+#indicateur-chargement[hidden] {
+  display: none;
+}
+
+/* Spinner à 12 barres (18 px). Il tourne par crans de
+   30° (steps) : la barre foncée avance et laisse une traînée qui s'éclaircit. */
+.spinner {
+  position: relative;
+  height: 18px;
+  aspect-ratio: 1;
+  flex: none;
+  animation: rotation 1s steps(12) infinite;
+}
+
+.spinner i {
+  position: absolute;
+  left: 46%;
+  top: 0;
+  width: 8%;
+  height: 28%;
+  border-radius: 999px;
+  background: #0f172a;
+  /* Pivot au centre du spinner (50% de sa hauteur = 50/28 de la barre). */
+  transform-origin: 50% 178.6%;
+}
+
+/* Barre n à n×30° ; la barre du haut est la plus foncée, puis de plus en
+   plus claire dans le sens inverse des aiguilles d'une montre. */
+.spinner i:nth-child(1)  { transform: rotate(0deg);   opacity: 1; }
+.spinner i:nth-child(2)  { transform: rotate(30deg);  opacity: 0.08; }
+.spinner i:nth-child(3)  { transform: rotate(60deg);  opacity: 0.16; }
+.spinner i:nth-child(4)  { transform: rotate(90deg);  opacity: 0.25; }
+.spinner i:nth-child(5)  { transform: rotate(120deg); opacity: 0.33; }
+.spinner i:nth-child(6)  { transform: rotate(150deg); opacity: 0.42; }
+.spinner i:nth-child(7)  { transform: rotate(180deg); opacity: 0.5; }
+.spinner i:nth-child(8)  { transform: rotate(210deg); opacity: 0.58; }
+.spinner i:nth-child(9)  { transform: rotate(240deg); opacity: 0.67; }
+.spinner i:nth-child(10) { transform: rotate(270deg); opacity: 0.75; }
+.spinner i:nth-child(11) { transform: rotate(300deg); opacity: 0.83; }
+.spinner i:nth-child(12) { transform: rotate(330deg); opacity: 0.92; }
+
+@keyframes rotation {
+  to { transform: rotate(360deg); }
+}
