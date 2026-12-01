@@ -1,44 +1,30 @@
 import { API, appelerApi } from './api.js';
 
 export function setupAjoutLivraison(zone) {
+  // Affiché dans le panneau Livraisons, sous un <details> « Ajouter une livraison ».
   zone.innerHTML = `
-    <section>
-      <h2>Ajouter une livraison</h2>
-
-      <form id="form-ajout-livraison">
-        <label>
-          Adresse d'enlèvement :
-          <input type="number" name="adresse_enlevement"
-                 min="1" step="1" required />
+    <form id="form-ajout-livraison" class="ajout-formulaire">
+      <div class="form-grille">
+        <label class="champ">
+          Adresse d'enlèvement
+          <input type="number" name="adresse_enlevement" min="1" step="1" required />
         </label>
-        <br><br>
-
-        <label>
-          Adresse de livraison :
-          <input type="number" name="adresse_livraison"
-                 min="1" step="1" required />
+        <label class="champ">
+          Adresse de livraison
+          <input type="number" name="adresse_livraison" min="1" step="1" required />
         </label>
-        <br><br>
-
-        <label>
-          Durée d'enlèvement (secondes) :
-          <input type="number" name="duree_enlevement"
-                 min="0" step="1" required />
+        <label class="champ">
+          Durée d'enlèvement (s)
+          <input type="number" name="duree_enlevement" min="0" step="1" required />
         </label>
-        <br><br>
-
-        <label>
-          Durée de livraison (secondes) :
-          <input type="number" name="duree_livraison"
-                 min="0" step="1" required />
+        <label class="champ">
+          Durée de livraison (s)
+          <input type="number" name="duree_livraison" min="0" step="1" required />
         </label>
-        <br><br>
-
-        <button type="submit">Ajouter la livraison</button>
-      </form>
-
-      <p id="message-ajout-livraison"></p>
-    </section>
+      </div>
+      <p id="message-ajout-livraison" class="message"></p>
+      <button type="submit" class="bouton-principal">Ajouter la livraison</button>
+    </form>
   `;
 
   const formulaire = zone.querySelector('#form-ajout-livraison');

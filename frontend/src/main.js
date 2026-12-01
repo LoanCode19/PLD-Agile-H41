@@ -2,59 +2,169 @@ import { displayLivraisons, lireAssignations } from './displayLivraisons.js';
 import { displayTournees, displayPointsNonAssignes } from './displayTournees.js';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import './app.css';
 import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi } from './api.js';
 import { setupAjoutLivraison } from './ajoutLivraison.js';
 
-function afficherErreur(e, zoneAffichage) {
-  if (!(e instanceof ErreurApi)) {
-    zoneAffichage.textContent = 'Erreur inconnue';
-    return;
-  }
-  zoneAffichage.textContent = `Erreur : ${e.message}`;
-  zoneAffichage.style.color = '#d32f2f';
-}
+// Icônes (traits SVG, prennent la couleur du texte via currentColor).
+const svg = (taille, traces, epaisseur = 2) =>
+  `<svg width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
+  `stroke-width="${epaisseur}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${traces}</svg>`;
+const ICONE_LOGO = svg(20, '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>');
+const ICONE_CHEVRON = svg(16, '<path d="m9 18 6-6-6-6"/>');
+const ICONE_CHECK = svg(13, '<path d="M20 6 9 17l-5-5"/>', 3);
+const ICONE_CALCUL = svg(16, '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>', 2.2);
+const ICONE_COLIS = svg(22, '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>', 1.9);
+const ICONE_LIVREURS = svg(22, '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>', 1.9);
+const ICONE_FERMER = svg(18, '<path d="M15 18 9 12l6-6"/>');
 
 document.querySelector('#app').innerHTML = `
-  <div style="margin-bottom: 20px;">
-    <p id="statut" style="font-weight: bold; color: #333;">Commencez par uploader une carte.</p>
-    1. Uploader la carte : <input type="file" id="fileInputCarte" accept=".xml" />
-    <br><br>
-    2. Uploader les livraisons : <input type="file" id="fileInputLivraison" accept=".xml" />
-    <div id="erreur-livraisons" style="color: red; font-size: 15px; margin-top: 4px;"></div>
+  <div class="app">
+    <header class="topbar">
+      <div class="marque">
+        <div class="marque-logo">${ICONE_LOGO}</div>
+        <div class="marque-nom">Tournées Lyon</div>
+      </div>
+
+      <nav class="etapes" aria-label="Étapes">
+        <div class="etape" id="etape-carte">
+          <span class="etape-pastille">1</span>
+          <div class="etape-texte">
+            <span class="etape-libelle">1 · Carte</span>
+            <span class="etape-fichier" id="nom-carte">Aucun fichier</span>
+          </div>
+          <label class="etape-bouton"><span id="libelle-carte">Choisir</span>
+            <input type="file" id="fileInputCarte" accept=".xml" />
+          </label>
+        </div>
+        <span class="etape-sep">${ICONE_CHEVRON}</span>
+        <div class="etape" id="etape-livraisons">
+          <span class="etape-pastille">2</span>
+          <div class="etape-texte">
+            <span class="etape-libelle">2 · Livraisons</span>
+            <span class="etape-fichier" id="nom-livraisons">Aucun fichier</span>
+          </div>
+          <label class="etape-bouton"><span id="libelle-livraisons">Choisir</span>
+            <input type="file" id="fileInputLivraison" accept=".xml" />
+          </label>
+        </div>
+        <span class="etape-sep">${ICONE_CHEVRON}</span>
+        <button id="bouton-tournees" class="bouton-calcul" type="button" disabled>
+          ${ICONE_CALCUL} 3 · Calculer les tournées
+        </button>
+      </nav>
+
+      <div class="statut" id="zone-statut" role="status">
+        <span class="statut-point"></span>
+        <p id="statut">Commencez par uploader une carte.</p>
+      </div>
+    </header>
+
+    <div class="corps">
+      <nav class="rail" aria-label="Panneaux">
+        <button type="button" class="rail-onglet" data-onglet="livraisons" aria-pressed="false" aria-controls="tiroir">
+          ${ICONE_COLIS}<span class="rail-libelle">Livraisons</span>
+          <span class="rail-badge" id="badge-livraisons"></span>
+        </button>
+        <button type="button" class="rail-onglet" data-onglet="livreurs" aria-pressed="false" aria-controls="tiroir">
+          ${ICONE_LIVREURS}<span class="rail-libelle">Livreurs</span>
+          <span class="rail-badge" id="badge-livreurs"></span>
+        </button>
+      </nav>
+
+      <main class="zone-carte">
+        <div id="map"></div>
+        <div id="zone-tournees" class="zone-tournees"></div>
+
+        <aside id="tiroir" class="tiroir" hidden>
+          <div class="tiroir-entete">
+            <h2 id="tiroir-titre"></h2>
+            <button type="button" class="bouton-icone" id="fermer-tiroir" aria-label="Fermer le panneau">${ICONE_FERMER}</button>
+          </div>
+          <section class="tiroir-panneau" data-panneau="livraisons">
+            <div id="livraisons"><p class="vide">Aucune livraison chargée.</p></div>
+            <details class="ajout-livraison">
+              <summary>Ajouter une livraison</summary>
+              <div id="ajout-livraison"></div>
+            </details>
+          </section>
+          <section class="tiroir-panneau" data-panneau="livreurs" hidden>
+            <div id="livreurs" class="tiroir-panneau"></div>
+          </section>
+        </aside>
+      </main>
+    </div>
   </div>
-
-  <button id="bouton-tournees" disabled>Calculer les tournées</button>
-
-  <div id="zone-tournees"></div>
-  <h2>Carte de Lyon</h2>
-  <div id="map" style="height: 500px;"></div>
-
-  <div id="livreurs"></div>
-
-  <section>
-    <h2>Liste des livraisons</h2>
-    <div id="livraisons">Aucune livraison chargée.</div>
-  </section>
-
-  <div id="ajout-livraison"></div>
 `;
 
 const fileInputCarte = document.getElementById('fileInputCarte');
 const fileInputLivraison = document.getElementById('fileInputLivraison');
 const boutonTournees = document.getElementById('bouton-tournees');
+const zoneStatut = document.getElementById('zone-statut');
 const statut = document.getElementById('statut');
 const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
-const erreurLivraisons = document.getElementById('erreur-livraisons');
+const badgeLivraisons = document.getElementById('badge-livraisons');
+const badgeLivreurs = document.getElementById('badge-livreurs');
 let carteChargee = false;
 
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
 // gardée pour réafficher la liste quand les livreurs changent.
 let demandeCourante = null;
 
-// Initialisation de la carte de Lyon
-const map = L.map('map').setView([45.7640, 4.8357], 13);
+// Message de la barre du haut. `etat` colore la pastille :
+// '' (neutre), 'attente', 'ok' ou 'erreur'.
+function afficherStatut(texte, etat = '') {
+  statut.textContent = texte;
+  statut.title = texte; // texte complet au survol s'il est coupé
+  zoneStatut.dataset.etat = etat;
+}
+
+function afficherErreur(e, zoneAffichage) {
+  const texte = e instanceof ErreurApi ? `Erreur : ${e.message}` : 'Erreur inconnue';
+  if (zoneAffichage === statut) {
+    afficherStatut(texte, 'erreur');
+    return;
+  }
+  zoneAffichage.textContent = texte;
+  zoneAffichage.style.color = '#d32f2f';
+}
+
+// Étape de la barre du haut : nom du fichier chargé (ou « Aucun fichier »)
+// et coche verte quand l'upload a réussi.
+function marquerEtape(id, nomFichier) {
+  const etape = document.getElementById(`etape-${id}`);
+  const faite = Boolean(nomFichier);
+  etape.classList.toggle('faite', faite);
+  etape.querySelector('.etape-pastille').innerHTML = faite ? ICONE_CHECK : (id === 'carte' ? '1' : '2');
+  etape.querySelector('.etape-fichier').textContent = nomFichier || 'Aucun fichier';
+  etape.querySelector('.etape-fichier').title = nomFichier || '';
+  document.getElementById(`libelle-${id}`).textContent = faite ? 'Changer' : 'Choisir';
+}
+
+// ----- Tiroir latéral : un onglet du rail l'ouvre, un 2e clic le referme -----
+const tiroir = document.getElementById('tiroir');
+const titreTiroir = document.getElementById('tiroir-titre');
+const onglets = document.querySelectorAll('.rail-onglet');
+const TITRES = { livraisons: 'Livraisons', livreurs: 'Livreurs' };
+let ongletOuvert = null;
+
+function ouvrirOnglet(nom) {
+  ongletOuvert = nom;
+  tiroir.hidden = nom === null;
+  titreTiroir.textContent = TITRES[nom] ?? '';
+  onglets.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.onglet === nom)));
+  tiroir.querySelectorAll('[data-panneau]').forEach(p => { p.hidden = p.dataset.panneau !== nom; });
+}
+onglets.forEach(b => b.addEventListener('click', () =>
+  ouvrirOnglet(ongletOuvert === b.dataset.onglet ? null : b.dataset.onglet)));
+document.getElementById('fermer-tiroir').addEventListener('click', () => ouvrirOnglet(null));
+
+// Initialisation de la carte de Lyon. Le zoom passe à droite : à gauche il
+// serait caché par le tiroir.
+const map = L.map('map', { zoomControl: false }).setView([45.7640, 4.8357], 13);
+L.control.zoom({ position: 'topright' }).addTo(map);
 
 // Fond de carte OpenStreetMap
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -78,13 +188,20 @@ function effacerTournee() {
 async function uploader(input, url) {
   const formData = new FormData();
   formData.append('file', input.files[0]);
-  statut.textContent = 'Upload en cours...';
+  afficherStatut('Upload en cours...', 'attente');
   return appelerApi(url, { method: 'POST', body: formData });
+}
+
+function viderLivraisons() {
+  demandeCourante = null;
+  zoneLivraisons.innerHTML = '<p class="vide">Aucune livraison chargée.</p>';
+  badgeLivraisons.textContent = '';
 }
 
 // Réaffiche la liste des livraisons avec les coursiers donnés
 // (rien à faire tant qu'aucune livraison n'est chargée).
 function afficherLivraisons(coursiers) {
+  badgeLivreurs.textContent = coursiers.length || '';
   if (demandeCourante) displayLivraisons(demandeCourante, coursiers, zoneLivraisons);
 }
 
@@ -93,41 +210,41 @@ function afficherLivraisons(coursiers) {
 fileInputCarte.addEventListener('change', async () => {
   if (fileInputCarte.files.length === 0) return; // l'utilisateur a annulé la sélection du fichier
 
+  const nomFichier = fileInputCarte.files[0].name;
   try {
     const data = await uploader(fileInputCarte, `${API}/upload-carte`);
     carteChargee = true;
-    erreurLivraisons.textContent = '';
+    marquerEtape('carte', nomFichier);
     effacerTournee();
-    demandeCourante = null;
-    zoneLivraisons.textContent = 'Aucune livraison chargée.';
+    viderLivraisons();
+    marquerEtape('livraisons', null);
     fileInputLivraison.value = ''; // réinitialise le champ pour forcer l'utilisateur à re-sélectionner un fichier
     boutonTournees.disabled = true;
-    statut.textContent =
-      `Carte chargée (${data.intersections} intersections). Uploadez maintenant les livraisons.`;
-    statut.style.color = '#333';
+    afficherStatut(
+      `Carte chargée (${data.intersections} intersections). Uploadez maintenant les livraisons.`, 'ok');
   } catch (e) {
     // Carte refusée : le backend garde l'ancienne carte (s'il y en avait une),
-    // donc carteChargee ne change pas.
+    // donc carteChargee et le nom affiché ne changent pas.
     afficherErreur(e, statut);
-    fileInputCarte.value = ''; // pour que re-choisir le même fichier (corrigé) relance l'upload
   }
+  fileInputCarte.value = ''; // pour que re-choisir le même fichier relance l'upload
 });
 
-// 2. Livraisons : l'upload part dès qu'un fichier est choisi ; affichées en
-// bas de la page, avec un choix de coursier pour chacune. Le backend a effacé
-// les anciennes assignations.
+// 2. Livraisons : l'upload part dès qu'un fichier est choisi ; affichées dans
+// le panneau Livraisons (ouvert automatiquement), avec un choix de coursier
+// pour chacune. Le backend a effacé les anciennes assignations.
 fileInputLivraison.addEventListener('change', async () => {
   if (fileInputLivraison.files.length === 0) return; // l'utilisateur a annulé la sélection du fichier
 
   // Vérification côté front pour éviter un appel inutile (le backend
   // répondrait de toute façon CARTE_NON_CHARGEE).
   if (!carteChargee) {
-    erreurLivraisons.textContent = "Veuillez d'abord uploader la carte.";
+    afficherStatut("Veuillez d'abord uploader la carte.", 'erreur');
     fileInputLivraison.value = ''; // vide le champ pour que l'utilisateur puisse réessayer
     return;
   }
-  erreurLivraisons.textContent = '';
 
+  const nomFichier = fileInputLivraison.files[0].name;
   effacerTournee();
   zoneLivraisons.replaceChildren(); // les anciens choix ne valent plus
   try {
@@ -135,12 +252,15 @@ fileInputLivraison.addEventListener('change', async () => {
   } catch (e) {
     afficherErreur(e, statut);
     // En cas d'erreur le backend n'a plus de livraisons chargées.
-    demandeCourante = null;
-    zoneLivraisons.textContent = 'Aucune livraison chargée.';
+    viderLivraisons();
+    marquerEtape('livraisons', null);
     boutonTournees.disabled = true;
-    fileInputLivraison.value = ''; // pour que re-choisir le même fichier (corrigé) relance l'upload
     return;
+  } finally {
+    fileInputLivraison.value = ''; // pour que re-choisir le même fichier relance l'upload
   }
+  marquerEtape('livraisons', nomFichier);
+  badgeLivraisons.textContent = demandeCourante.livraisons.length;
 
   try {
     afficherLivraisons(await appelerApi(`${API}/coursiers`));
@@ -149,9 +269,9 @@ fileInputLivraison.addEventListener('change', async () => {
     return;
   }
   boutonTournees.disabled = false;
-  statut.textContent =
-    'Livraisons chargées. Choisissez un coursier pour chacune, puis calculez les tournées.';
-  statut.style.color = '#333';
+  ouvrirOnglet('livraisons');
+  afficherStatut(
+    'Livraisons chargées. Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
 });
 
 // 3. Calcul : on envoie les choix des listes déroulantes au backend
@@ -164,7 +284,7 @@ boutonTournees.addEventListener('click', async () => {
   const assignations = lireAssignations(zoneLivraisons);
 
   boutonTournees.disabled = true;
-  statut.textContent = 'Calcul des tournées en cours...';
+  afficherStatut('Calcul des tournées en cours...', 'attente');
   try {
     // Le vidage doit être terminé avant les assignations (await).
     await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
@@ -177,15 +297,15 @@ boutonTournees.addEventListener('click', async () => {
     }
     displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
     displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
-    statut.textContent = assignations.size === 0
+    afficherStatut(assignations.size === 0
       ? 'Aucune livraison assignée : seules les livraisons non assignées sont affichées.'
-      : 'Tournées calculées.';
-    statut.style.color = '#333';
+      : 'Tournées calculées.', 'ok');
     boutonTournees.disabled = false;
   } catch (e) {
     // Une partie des assignations a pu être faite : on n'affiche rien de faux.
     effacerTournee();
     afficherErreur(e, zoneTournees);
+    afficherStatut('Le calcul des tournées a échoué.', 'erreur');
     // Le backend n'a plus de carte ou de livraisons : rien à recalculer tant
     // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
