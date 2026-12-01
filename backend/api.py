@@ -4,17 +4,22 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from fastapi import FastAPI, File, Request, UploadFile
+from coursier.coursier import Coursier
+from erreurs import (
+    AdressesInconnues,
+    CarteNonChargee,
+    ErreurMetier,
+    LivraisonsInconnues,
+    LivraisonsNonChargees,
+)
+from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from starlette.exceptions import HTTPException as StarletteHTTPException
-
-from coursier.coursier import Coursier
-from erreurs import CarteNonChargee, ErreurMetier, LivraisonsInconnues, LivraisonsNonChargees
-from livraisons.parseur_livraisons import DemandeLivraisons
+from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
 from routeGraph.routeGraph import RouteGraph
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from tournee.tournee import Passage
 
 logger = logging.getLogger(__name__)
@@ -27,11 +32,16 @@ app = FastAPI()
 #     {"erreur": {"code": "...", "message": "...", "details": {...}}}
 # (voir erreurs.py et le README).
 
-def reponse_erreur(status: int, code: str, message: str, details: dict | None = None) -> JSONResponse:
+
+def reponse_erreur(
+    status: int, code: str, message: str, details: dict | None = None
+) -> JSONResponse:
     """Construit une réponse d'erreur au format commun."""
     return JSONResponse(
         status_code=status,
-        content={"erreur": {"code": code, "message": message, "details": details or {}}},
+        content={
+            "erreur": {"code": code, "message": message, "details": details or {}}
+        },
     )
 
 
@@ -44,7 +54,9 @@ async def gerer_erreur_metier(request: Request, e: ErreurMetier):
 @app.exception_handler(RequestValidationError)
 async def gerer_requete_invalide(request: Request, e: RequestValidationError):
     """Requête mal construite par le client (ex : champ `file` absent)."""
-    return reponse_erreur(422, "REQUETE_INVALIDE", "Requête invalide", {"erreurs": e.errors()})
+    return reponse_erreur(
+        422, "REQUETE_INVALIDE", "Requête invalide", {"erreurs": e.errors()}
+    )
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -62,7 +74,9 @@ async def intercepter_bugs(request: Request, call_next):
     try:
         return await call_next(request)
     except Exception:
-        logger.exception("Erreur inattendue sur %s %s", request.method, request.url.path)
+        logger.exception(
+            "Erreur inattendue sur %s %s", request.method, request.url.path
+        )
         return reponse_erreur(500, "ERREUR_INTERNE", "Erreur interne du serveur")
 
 
@@ -118,6 +132,7 @@ def demande_chargee(p: Planification):
 
 
 # --- Routes ----------------------------------------------------------------------
+
 
 @app.post("/api/upload-carte")
 async def upload_carte(file: UploadFile = File(...)):
@@ -228,3 +243,31 @@ def deleteAllLivraisons():
     for coursier in p.coursiers.values():
         coursier.livraisons = []
         coursier.tournee = None
+
+
+@app.post("/api/addNewDelivery")
+def addNewDelivery(
+    adresse_enlevement: int,
+    adresse_livraison: int,
+    duree_enlevement: int = Query(ge=0),
+    duree_livraison: int = Query(ge=0),
+):
+    """Ajoute une nouvelle livraison à la demande chargée (elle n'est assignée
+    à aucun coursier). Les durées sont en secondes et ne peuvent pas être
+    négatives. Les deux adresses doivent exister sur la carte."""
+    p = planification_avec_carte()
+    demande = demande_chargee(p)
+    inconnues = [
+        a for a in (adresse_enlevement, adresse_livraison) if a not in p.carte
+    ]
+    if inconnues:
+        raise AdressesInconnues(inconnues)
+    livraison = Livraison(
+        id=len(demande.livraisons) + 1,
+        adresse_enlevement=adresse_enlevement,
+        adresse_livraison=adresse_livraison,
+        duree_enlevement=duree_enlevement,
+        duree_livraison=duree_livraison,
+    )
+    demande.livraisons.append(livraison)
+    return demande

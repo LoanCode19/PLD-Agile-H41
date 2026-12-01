@@ -20,11 +20,10 @@ avec un message lisible, que l'appelant peut transmettre tel quel au front.
 """
 
 import xml.etree.ElementTree as ET
-from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
 
 from erreurs import FichierLivraisonsInvalide  # noqa: F401 (re-exportee)
-
 
 
 @dataclass(frozen=True)
@@ -54,30 +53,23 @@ class DemandeLivraisons:
         adresse_entrepot: identifiant de l'intersection ou se trouve l'entrepot.
         heure_depart: heure de depart des coursiers, en secondes apres
             minuit (08:00 -> 28800).
-        livraisons: tuple des demandes de livraison, dans l'ordre du fichier.
+        livraisons: liste des demandes de livraison, dans l'ordre du fichier
+            (une liste, car on peut en ajouter apres le chargement).
     """
 
     adresse_entrepot: int
     heure_depart: int
-    livraisons: tuple[Livraison, ...]
-
-
-
-
-
-
-
+    livraisons: list[Livraison]
 
 
 RACINE_ATTENDEUE = "demandeDeLivraisons"
+
 
 def _attribut(element: ET.Element, nom: str, contexte: str) -> str:
     """Renvoie un attribut obligatoire, ou leve une erreur claire."""
     valeur = element.get(nom)
     if valeur is None:
-        raise FichierLivraisonsInvalide(
-            f"{contexte} : attribut '{nom}' manquant"
-        )
+        raise FichierLivraisonsInvalide(f"{contexte} : attribut '{nom}' manquant")
     return valeur
 
 
@@ -108,8 +100,7 @@ def _heure_en_secondes(valeur: str, contexte: str) -> int:
     secondes = int(champs[2]) if len(champs) == 3 else 0
     if heures > 23 or minutes > 59 or secondes > 59:
         raise FichierLivraisonsInvalide(
-            f"{contexte} : 'heureDepart' n'est pas une heure valide, "
-            f"recu '{valeur}'"
+            f"{contexte} : 'heureDepart' n'est pas une heure valide, recu '{valeur}'"
         )
     return heures * 3600 + minutes * 60 + secondes
 
@@ -139,8 +130,7 @@ def charger_livraisons(chemin: str | Path) -> DemandeLivraisons:
 
     if racine.tag != RACINE_ATTENDEUE:
         raise FichierLivraisonsInvalide(
-            f"Racine attendue '<{RACINE_ATTENDEUE}>', "
-            f"recue '<{racine.tag}>'"
+            f"Racine attendue '<{RACINE_ATTENDEUE}>', recue '<{racine.tag}>'"
         )
 
     entrepot = racine.find("entrepot")
@@ -189,5 +179,5 @@ def charger_livraisons(chemin: str | Path) -> DemandeLivraisons:
     return DemandeLivraisons(
         adresse_entrepot=adresse_entrepot,
         heure_depart=heure_depart,
-        livraisons=tuple(livraisons),
+        livraisons=livraisons,
     )
