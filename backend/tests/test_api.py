@@ -200,6 +200,37 @@ class TestAssignation:
         assert api.planification.coursiers[1].livraisons == []
 
 
+class TestAjoutLivraison:
+    # Adresses de petitPlan (voir demandePetit1.xml).
+    ENTREPOT = 342873658
+    A, B = 208769039, 25173820
+
+    def ajouter(self, client, enlevement, livraison):
+        return client.post("/api/addNewDelivery", params={
+            "adresse_enlevement": enlevement, "adresse_livraison": livraison,
+            "duree_enlevement": 60, "duree_livraison": 120,
+        })
+
+    def test_ajout_donne_l_id_suivant(self, client_avec_livraisons):
+        reponse = self.ajouter(client_avec_livraisons, self.B, self.A)
+        assert reponse.status_code == 200
+        assert [l["id"] for l in reponse.json()["livraisons"]] == [1, 2]
+
+    def test_meme_adresse_refusee(self, client_avec_livraisons):
+        erreur(self.ajouter(client_avec_livraisons, self.A, self.A), 400, "LIVRAISON_INCOHERENTE")
+        assert len(api.planification.demande.livraisons) == 1
+
+    def test_adresse_de_l_entrepot_refusee(self, client_avec_livraisons):
+        erreur(self.ajouter(client_avec_livraisons, self.ENTREPOT, self.A), 400, "LIVRAISON_INCOHERENTE")
+        erreur(self.ajouter(client_avec_livraisons, self.A, self.ENTREPOT), 400, "LIVRAISON_INCOHERENTE")
+
+    def test_id_unique_meme_si_un_id_manque(self, client_avec_livraisons):
+        self.ajouter(client_avec_livraisons, self.B, self.A)  # id 2
+        del api.planification.demande.livraisons[0]  # il reste la livraison 2
+        reponse = self.ajouter(client_avec_livraisons, self.A, self.B)
+        assert [l["id"] for l in reponse.json()["livraisons"]] == [2, 3]
+
+
 class TestSauvegarde:
     def exporter(self, client):
         """Coursier 1 avec la livraison 1, puis export."""

@@ -101,4 +101,17 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
       boutonAjouter.disabled = false;
     }
   });
+
+  // Pas de demande chargée = rien à quoi ajouter : bouton désactivé.
+  boutonAjouter.disabled = true;
+  afficherMessage('Chargez des livraisons pour pouvoir en ajouter.');
+
+  // À appeler quand la demande change (nouvelle carte, nouvelles livraisons,
+  // import) : active ou non le bouton et efface l'ancien message.
+  return {
+    activer(actif) {
+      boutonAjouter.disabled = !actif;
+      afficherMessage(actif ? '' : 'Chargez des livraisons pour pouvoir en ajouter.');
+    }
+  };
 }

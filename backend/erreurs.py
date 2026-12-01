@@ -72,6 +72,13 @@ class AdressesInconnues(ErreurMetier):
         )
 
 
+class LivraisonIncoherente(ErreurMetier):
+    """Une livraison ajoutee a la main n'a pas de sens (ex : enlevement et
+    livraison a la meme adresse, ou a l'entrepot)."""
+
+    code = "LIVRAISON_INCOHERENTE"
+
+
 # --- Etat de l'application ---------------------------------------------------
 
 class DonneesManquantes(ErreurMetier):

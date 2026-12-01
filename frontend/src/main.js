@@ -236,6 +236,7 @@ fileInputCarte.addEventListener('change', async () => {
     fileInputLivraison.value = ''; // réinitialise le champ pour forcer l'utilisateur à re-sélectionner un fichier
     boutonTournees.disabled = true;
     boutonSauvegarderPlanification.disabled = true; // nouvelle carte = plus de livraisons à exporter
+    ajout.activer(false);
     afficherStatut(
       `Carte chargée (${data.intersections} intersections). Uploadez maintenant les livraisons.`, 'ok');
   } catch (e) {
@@ -272,6 +273,7 @@ fileInputLivraison.addEventListener('change', async () => {
     marquerEtape('livraisons', null);
     boutonTournees.disabled = true;
     boutonSauvegarderPlanification.disabled = true;
+    ajout.activer(false);
     return;
   } finally {
     fileInputLivraison.value = ''; // pour que re-choisir le même fichier relance l'upload
@@ -279,6 +281,7 @@ fileInputLivraison.addEventListener('change', async () => {
   marquerEtape('livraisons', nomFichier);
   badgeLivraisons.textContent = demandeCourante.livraisons.length;
   boutonSauvegarderPlanification.disabled = false;
+  ajout.activer(true);
 
   try {
     afficherLivraisons(await appelerApi(`${API}/coursiers`));
@@ -370,6 +373,7 @@ fileInputPlanification.addEventListener('change', async () => {
 
   boutonTournees.disabled = false;
   boutonSauvegarderPlanification.disabled = false;
+  ajout.activer(true);
   ouvrirOnglet('livraisons');
   afficherStatut(
     `Planification importée (${resume.livraisons} livraison(s), ${resume.coursiers} livreur(s)). ` +
@@ -404,7 +408,7 @@ const livreurs = setupLivreurs(document.getElementById('livreurs'), { onChange: 
 // Ajout manuel d'une livraison : le backend renvoie la demande complétée.
 // La nouvelle livraison n'est assignée à personne ; les choix en cours dans
 // les listes déroulantes sont gardés.
-setupAjoutLivraison(
+const ajout = setupAjoutLivraison(
   document.getElementById('ajout-livraison'),
   async demande => {
     demandeCourante = demande;
