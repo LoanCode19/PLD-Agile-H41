@@ -1,3 +1,5 @@
+import { GRIS, couleurCoursier } from './couleurs.js';
+
 export function formatTime(seconds) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -181,9 +183,14 @@ export function displayLivraisons(data, coursiers, zone) {
     const lignes = [...list.querySelectorAll('.liv-ligne')];
     let nbNonAssignees = 0;
     for (const ligne of lignes) {
-      const nonAssignee = ligne.querySelector('select').value === '';
+      const idCoursier = ligne.querySelector('select').value;
+      const nonAssignee = idCoursier === '';
       if (nonAssignee) nbNonAssignees++;
       ligne.classList.toggle('non-assignee', nonAssignee);
+      // Pastille du numéro : couleur du coursier choisi (la même que sur la
+      // carte), gris si la livraison n'est assignée à personne.
+      ligne.querySelector('.liv-numero').style.background =
+        nonAssignee ? GRIS : couleurCoursier(Number(idCoursier));
       ligne.hidden = filtre === 'non-assignees' && !nonAssignee;
     }
     boutonToutes.textContent = `Toutes (${lignes.length})`;

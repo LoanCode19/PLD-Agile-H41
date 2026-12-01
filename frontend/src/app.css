@@ -211,7 +211,7 @@ button, select, input { font: inherit; }
   background: #0f172a; color: #fff; font-size: 13px; font-weight: 700;
   display: flex; align-items: center; justify-content: center;
 }
-.liv-ligne.non-assignee .liv-numero { background: #6b7280; }
+/* Fond de la pastille : couleur du coursier, posée en JS (couleurs.js). */
 .liv-points { display: flex; flex-direction: column; gap: 2px; font-size: 12px; min-width: 0; }
 .liv-point { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
 .liv-point b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
