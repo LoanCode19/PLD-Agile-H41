@@ -1,5 +1,6 @@
 import L from 'leaflet';
 import { formatTime } from './displayLivraisons.js';
+import { GRIS, couleurCoursier } from './couleurs.js';
 
 // Icônes issues de Tabler Icons (https://tabler.io/icons, licence MIT) :
 // "package" pour le colis, "building-warehouse" pour l'entrepôt.
@@ -58,11 +59,6 @@ const iconeEntrepot = L.divIcon({
   popupAnchor: [0, -16],
 });
 
-// Gris des points qu'aucun coursier ne prend en charge.
-const GRIS = '#9e9e9e';
-
-// Une couleur par coursier (on reboucle si on dépasse la liste).
-const COULEURS = ['#e6194b', '#3cb44b', '#4363d8', '#f58231', '#911eb4', '#008080', '#9a6324', '#800000'];
 
 // Dessine la tournée du (ou des) coursier(s) sur la carte.
 // L'API renvoie un Coursier (ou un tableau de Coursiers) :
@@ -91,8 +87,9 @@ export function displayTournees(data, coucheTournees, zone) {
   // L'entrepôt est commun à tous les coursiers : on ne le dessine qu'une fois.
   let entrepotAffiche = false;
 
-  coursiers.forEach((coursier, index) => {
-    const couleur = COULEURS[index % COULEURS.length];
+  coursiers.forEach(coursier => {
+    // Couleur liée à l'id : la même que dans le panneau Livraisons.
+    const couleur = couleurCoursier(coursier.id);
     const chemin = coursier.tournee.chemin;
 
     // Légende : un carré de la couleur du coursier, suivi de son nom et de

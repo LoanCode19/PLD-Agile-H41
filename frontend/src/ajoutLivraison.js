@@ -1,59 +1,54 @@
 import { API, appelerApi } from './api.js';
 
+// Formulaire « Ajouter une livraison », affiché dans le panneau Livraisons
+// sous un <details>. `onAjout(demande)` est appelé avec la demande renvoyée
+// par le backend après un ajout réussi (pour actualiser l'affichage).
 export function setupAjoutLivraison(zone, onAjout = () => {}) {
   zone.innerHTML = `
-    <section>
-      <h2>Ajouter une livraison</h2>
-
-      <form id="form-ajout-livraison">
-        <label>
-          Adresse d'enlèvement :
-          <input type="number" name="adresse_enlevement"
-                 min="1" step="1" required />
+    <form id="form-ajout-livraison" class="ajout-formulaire">
+      <div class="form-grille">
+        <label class="champ">
+          Adresse d'enlèvement
+          <input type="number" name="adresse_enlevement" min="1" step="1" required />
         </label>
-        <br><br>
-
-        <label>
-          Adresse de livraison :
-          <input type="number" name="adresse_livraison"
-                 min="1" step="1" required />
+        <label class="champ">
+          Adresse de livraison
+          <input type="number" name="adresse_livraison" min="1" step="1" required />
         </label>
-        <br><br>
 
-        <div>
-          Durée d'enlèvement :
-          <input type="number" name="minutes_enlevement"
-                 min="0" step="1" value="0" required />
-          min
-
-          <input type="number" name="secondes_enlevement"
-                 min="0" max="59" step="1" value="0" required />
-          s
-        </div>
-        <br>
-
-        <div>
-          Durée de livraison :
-          <input type="number" name="minutes_livraison"
-                 min="0" step="1" value="0" required />
-          min
-
-          <input type="number" name="secondes_livraison"
-                 min="0" max="59" step="1" value="0" required />
-          s
-        </div>
-        <br>
-
-        <button type="submit">Ajouter la livraison</button>
-      </form>
-
-      <p id="message-ajout-livraison"></p>
-    </section>
+        <fieldset class="champ champ-duree">
+          <legend>Durée d'enlèvement</legend>
+          <div class="duree">
+            <input type="number" name="minutes_enlevement" min="0" step="1" value="0" required
+                   aria-label="Durée d'enlèvement, minutes" /><span>min</span>
+            <input type="number" name="secondes_enlevement" min="0" max="59" step="1" value="0" required
+                   aria-label="Durée d'enlèvement, secondes" /><span>s</span>
+          </div>
+        </fieldset>
+        <fieldset class="champ champ-duree">
+          <legend>Durée de livraison</legend>
+          <div class="duree">
+            <input type="number" name="minutes_livraison" min="0" step="1" value="0" required
+                   aria-label="Durée de livraison, minutes" /><span>min</span>
+            <input type="number" name="secondes_livraison" min="0" max="59" step="1" value="0" required
+                   aria-label="Durée de livraison, secondes" /><span>s</span>
+          </div>
+        </fieldset>
+      </div>
+      <p id="message-ajout-livraison" class="message" role="status"></p>
+      <button type="submit" class="bouton-principal">Ajouter la livraison</button>
+    </form>
   `;
 
   const formulaire = zone.querySelector('#form-ajout-livraison');
   const message = zone.querySelector('#message-ajout-livraison');
   const boutonAjouter = formulaire.querySelector('button');
+
+  // type : '' (neutre), 'success', 'warning' ou 'error' (classes de app.css).
+  function afficherMessage(texte, type = '') {
+    message.textContent = texte;
+    message.className = `message ${type}`.trim();
+  }
 
   formulaire.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -89,8 +84,7 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
         { method: 'POST' }
       );
 
-      message.textContent = 'Livraison ajoutée avec succès.';
-      message.style.color = 'green';
+      afficherMessage('Livraison ajoutée avec succès.', 'success');
 
       formulaire.reset();
 
@@ -98,15 +92,26 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
       try {
         await onAjout(demande);
       } catch (e) {
-        message.textContent =
-          `Livraison ajoutée, mais impossible d'actualiser la liste : ${e.message}`;
-        message.style.color = 'orange';
+        afficherMessage(
+          `Livraison ajoutée, mais impossible d'actualiser la liste : ${e.message}`, 'warning');
       }
     } catch (e) {
-      message.textContent = `Erreur : ${e.message}`;
-      message.style.color = 'red';
+      afficherMessage(`Erreur : ${e.message}`, 'error');
     } finally {
       boutonAjouter.disabled = false;
     }
   });
+
+  // Pas de demande chargée = rien à quoi ajouter : bouton désactivé.
+  boutonAjouter.disabled = true;
+  afficherMessage('Chargez des livraisons pour pouvoir en ajouter.');
+
+  // À appeler quand la demande change (nouvelle carte, nouvelles livraisons,
+  // import) : active ou non le bouton et efface l'ancien message.
+  return {
+    activer(actif) {
+      boutonAjouter.disabled = !actif;
+      afficherMessage(actif ? '' : 'Chargez des livraisons pour pouvoir en ajouter.');
+    }
+  };
 }

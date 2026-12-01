@@ -8,6 +8,7 @@ from coursier.coursier import Coursier
 from erreurs import (
     AdressesInconnues,
     CarteNonChargee,
+    LivraisonIncoherente,
     ErreurMetier,
     LivraisonsInconnues,
     LivraisonsNonChargees,
@@ -268,8 +269,17 @@ def addNewDelivery(
     inconnues = [a for a in (adresse_enlevement, adresse_livraison) if a not in p.carte]
     if inconnues:
         raise AdressesInconnues(inconnues)
+    if adresse_enlevement == adresse_livraison:
+        raise LivraisonIncoherente(
+            "L'adresse d'enlèvement et l'adresse de livraison doivent être différentes"
+        )
+    if demande.adresse_entrepot in (adresse_enlevement, adresse_livraison):
+        raise LivraisonIncoherente(
+            "L'enlèvement et la livraison ne peuvent pas être à l'adresse de l'entrepôt"
+        )
     livraison = Livraison(
-        id=len(demande.livraisons) + 1,
+        # max + 1 (et non nombre + 1) : reste unique même si des ids manquent.
+        id=max((l.id for l in demande.livraisons), default=0) + 1,
         adresse_enlevement=adresse_enlevement,
         adresse_livraison=adresse_livraison,
         duree_enlevement=duree_enlevement,
