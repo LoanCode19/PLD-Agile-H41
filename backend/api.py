@@ -15,10 +15,11 @@ from erreurs import (
 from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
 from routeGraph.routeGraph import RouteGraph
+from sauvegarde import sauvegarde
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from tournee.tournee import Passage
 
@@ -153,6 +154,13 @@ async def upload_livraisons(file: UploadFile = File(...)):
     return lire_upload(file, p.charger_demandes)
 
 
+@app.get("/api/demande", response_model=DemandeLivraisons)
+async def get_demande():
+    """Retourne la demande de livraisons chargée."""
+    p = planification_avec_carte()
+    return demande_chargee(p)
+
+
 @app.get("/api/route-graph")
 async def get_route_graph():
     return planification_avec_carte().carte
@@ -257,9 +265,7 @@ def addNewDelivery(
     négatives. Les deux adresses doivent exister sur la carte."""
     p = planification_avec_carte()
     demande = demande_chargee(p)
-    inconnues = [
-        a for a in (adresse_enlevement, adresse_livraison) if a not in p.carte
-    ]
+    inconnues = [a for a in (adresse_enlevement, adresse_livraison) if a not in p.carte]
     if inconnues:
         raise AdressesInconnues(inconnues)
     livraison = Livraison(
@@ -271,3 +277,42 @@ def addNewDelivery(
     )
     demande.livraisons.append(livraison)
     return demande
+
+
+# --- Sauvegarde / import d'une planification (voir sauvegarde/sauvegarde.py) ---
+
+
+@app.get("/api/exporterPlanification")
+def exporter_planification():
+    """Renvoie la planification (carte, demande, coursiers et leurs
+    livraisons) en fichier XML à télécharger. Les tournées n'y sont pas."""
+    contenu = sauvegarde.exporter(planification_avec_carte())
+    return Response(
+        content=contenu,
+        media_type="application/xml",
+        headers={"Content-Disposition": 'attachment; filename="planification.xml"'},
+    )
+
+
+@app.post("/api/importerPlanification")
+def importer_planification(file: UploadFile = File(...)):
+    """Remplace tout (carte, demande, coursiers) par la planification du
+    fichier. Les coursiers retrouvent leurs livraisons mais pas leur tournée
+    (null) : il faut relancer le calcul. Pas besoin de carte chargée avant.
+    Si le fichier est refusé, la planification actuelle n'est pas modifiée."""
+    global planification, current_coursier_id
+    nouvelle = sauvegarde.importer(file.file.read())
+    planification = nouvelle
+    # Les prochains coursiers ajoutés ne doivent pas reprendre l'id d'un
+    # coursier importé (sinon add-coursiers l'écraserait).
+    current_coursier_id = max(
+        current_coursier_id, max(nouvelle.coursiers, default=0) + 1
+    )
+    if nouvelle.demande is None:
+        raise LivraisonsNonChargees()
+    return {
+        "intersections": nouvelle.carte.node_count,
+        "troncons": nouvelle.carte.edge_count,
+        "livraisons": len(nouvelle.demande.livraisons),
+        "coursiers": len(nouvelle.coursiers),
+    }
