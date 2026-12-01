@@ -95,19 +95,24 @@ export function displayTournees(data, coucheTournees, zone) {
     const couleur = COULEURS[index % COULEURS.length];
     const chemin = coursier.tournee.chemin;
 
-    if (coursier.tournee.depasse_heure_max) {
-      const alerte = document.createElement('p');
-      alerte.style.color = 'red';
-      alerte.textContent = `Attention : le coursier ${coursier.nom} dépasse l'heure maximale.`;
-      zone.appendChild(alerte);
-    }
-
-    // Légende : un carré de la couleur du coursier, suivi de son nom.
+    // Légende : un carré de la couleur du coursier, suivi de son nom et de
+    // l'heure d'arrivée à l'entrepôt final (dernier point du chemin) :
+    // en vert si l'heure maximale est respectée, en rouge sinon.
+    const depasse = coursier.tournee.depasse_heure_max;
+    const heureFin = formatTime(chemin[chemin.length - 1].heure_arrivee);
     const legende = document.createElement('p');
     legende.innerHTML =
       `<span style="color:${couleur}">&#9632;</span> ` +
-      `Coursier ${coursier.nom} ${coursier.prenom} (${chemin.length} points)`;
+      `Coursier ${coursier.nom} ${coursier.prenom} (${chemin.length} points) - L'heure d'arrivée : ` +
+      `<b style="color:${depasse ? 'red' : 'green'}">${heureFin}</b>`;
     zone.appendChild(legende);
+
+    if (depasse) {
+      const alerte = document.createElement('p');
+      alerte.style.color = 'red';
+      alerte.textContent = `Attention : le coursier ${coursier.nom} ${coursier.prenom} dépasse l'heure maximale (arrivée à l'entrepôt à ${heureFin}).`;
+      zone.appendChild(alerte);
+    }
 
     // Le tracé, découpé en étapes (d'un arrêt au suivant), puis les flèches de direction.
     const etapeVers = dessinerEtapes(chemin, couleur, coucheTournees);

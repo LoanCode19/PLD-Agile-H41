@@ -4,6 +4,7 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi } from './api.js';
+import { setupAjoutLivraison } from './ajoutLivraison.js';
 
 function afficherErreur(e, zoneAffichage) {
   if (!(e instanceof ErreurApi)) {
@@ -42,6 +43,8 @@ document.querySelector('#app').innerHTML = `
   <button id="bouton-tournees" disabled>Calculer les tournées</button>
   <br>
   Tu peux enregister la planification ici : <button id="sauvegarder-planification" disabled>Sauvegarder la planification</button>
+
+  <div id="ajout-livraison"></div>
 `;
 
 const fileInputCarte = document.getElementById('fileInputCarte');
@@ -246,3 +249,5 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 // Quand les livreurs changent, les listes déroulantes sont mises à jour
 // (les choix en cours sont gardés).
 setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
+
+setupAjoutLivraison(document.getElementById('ajout-livraison'));
