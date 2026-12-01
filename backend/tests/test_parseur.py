@@ -46,7 +46,7 @@ class TestChargementValide:
             '</demandeDeLivraisons>',
         )
         demande = charger_livraisons(chemin)
-        assert demande.livraisons == ()
+        assert demande.livraisons == []
 
     def test_lit_fichier_format_heure_avec_secondes(self):
         demande = charger_livraisons(CHEMIN_GRAND9)
