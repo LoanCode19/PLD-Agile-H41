@@ -401,4 +401,24 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 // (les choix en cours sont gardés).
 const livreurs = setupLivreurs(document.getElementById('livreurs'), { onChange: afficherLivraisons });
 
-setupAjoutLivraison(document.getElementById('ajout-livraison'));
+// Ajout manuel d'une livraison : le backend renvoie la demande complétée.
+// La nouvelle livraison n'est assignée à personne ; les choix en cours dans
+// les listes déroulantes sont gardés.
+setupAjoutLivraison(
+  document.getElementById('ajout-livraison'),
+  async demande => {
+    demandeCourante = demande;
+    badgeLivraisons.textContent = demande.livraisons.length;
+
+    afficherLivraisons(
+      await appelerApi(`${API}/coursiers`)
+    );
+
+    boutonTournees.disabled = false;
+    boutonSauvegarderPlanification.disabled = false;
+
+    // Les tournées affichées ne contiennent pas la nouvelle livraison.
+    afficherStatut(
+      'Livraison ajoutée. Choisissez un coursier, puis calculez les tournées.', 'ok');
+  }
+);

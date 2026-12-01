@@ -82,6 +82,14 @@ function lignePoint(fleche, adresse, duree) {
 export function displayLivraisons(data, coursiers, zone) {
   // Les erreurs sont traitées avant (appelerApi) : `data` est toujours valide.
   const choixEnCours = choixActuels(zone);
+
+  // Conserver également les choix « Non assignée ».
+  zone.querySelectorAll('select[data-livraison]').forEach(select => {
+    if (select.value === '') {
+      choixEnCours.set(Number(select.dataset.livraison), null);
+    }
+  });
+
   zone.replaceChildren();
 
   // idLivraison -> idCoursier, d'après le backend.

@@ -247,3 +247,12 @@ button, select, input { font: inherit; }
 .message { min-height: 18px; margin: 0; font-size: 13px; font-weight: 600; }
 .message.error { color: #b91c1c; }
 .message.success { color: #15803d; }
+.message.warning { color: #b45309; }
+
+/* Durée saisie en minutes + secondes, sur une ligne. */
+.champ-duree { margin: 0; padding: 0; border: 0; min-width: 0; }
+.champ-duree legend { padding: 0; margin-bottom: 4px; }
+.duree { display: flex; align-items: center; gap: 4px; }
+.duree input { flex: 1; min-width: 0; }
+.duree span { font-weight: 500; color: #475569; }
+.duree span:not(:last-child) { margin-right: 6px; }
