@@ -64,20 +64,25 @@ class Planification:
             coursier.tournee = None
 
         demande = charger_livraisons(fichier)
+        self.verifier_adresses(demande)
+        self.demande = demande
+        return demande
 
-        # Le parseur ne vérifie que le format du fichier. On contrôle ici que
-        # chaque adresse (entrepôt, enlèvements, livraisons) existe sur la
-        # carte chargée avant d'accepter la demande : un fichier prévu pour
-        # une autre carte est ainsi refusé dès l'upload.
+    def verifier_adresses(self, demande: DemandeLivraisons):
+        """Le parseur ne vérifie que le format du fichier. On contrôle ici que
+        chaque adresse (entrepôt, enlèvements, livraisons) existe sur la
+        carte avant d'accepter la demande : un fichier prévu pour une autre
+        carte est ainsi refusé dès le chargement.
+
+        Raises:
+            AdressesInconnues: une adresse n'existe pas sur la carte.
+        """
         adresses = [demande.adresse_entrepot]
         for livraison in demande.livraisons:
             adresses += [livraison.adresse_enlevement, livraison.adresse_livraison]
         inconnues = [a for a in adresses if a not in self.carte]
         if inconnues:
             raise AdressesInconnues(inconnues)
-
-        self.demande = demande
-        return demande
 
     def calculer_tournee(self, id: int) -> Tournee:
         """Calcule la tournée du coursier pour les livraisons qui lui sont

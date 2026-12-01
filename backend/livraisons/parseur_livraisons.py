@@ -127,7 +127,17 @@ def charger_livraisons(chemin: str | Path) -> DemandeLivraisons:
         raise FichierLivraisonsInvalide(
             f"Lecture impossible du fichier '{chemin}' : {e}"
         ) from e
+    return lire_demande(racine)
 
+
+def lire_demande(racine: ET.Element) -> DemandeLivraisons:
+    """Lit et valide un élément <demandeDeLivraisons> déjà lu (racine d'un
+    fichier de demande, ou élément d'une sauvegarde de planification).
+    Les livraisons sont numérotées à partir de 1, dans l'ordre.
+
+    Raises:
+        FichierLivraisonsInvalide: contenu non conforme au format attendu.
+    """
     if racine.tag != RACINE_ATTENDEUE:
         raise FichierLivraisonsInvalide(
             f"Racine attendue '<{RACINE_ATTENDEUE}>', recue '<{racine.tag}>'"

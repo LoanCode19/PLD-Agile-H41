@@ -17,14 +17,18 @@ function afficherErreur(e, zoneAffichage) {
 
 document.querySelector('#app').innerHTML = `
   <div style="margin-bottom: 20px;">
+  Bienvenue, vous pouvez importer une planification, ou bien en créer une manuellement
+  <input type="file" id="importer-planification" Importer une planification />
+  <br><br>
     <p id="statut" style="font-weight: bold; color: #333;">Commencez par uploader une carte.</p>
     1. Uploader la carte : <input type="file" id="fileInputCarte" accept=".xml" />
-    <br><br>
+    <br>
     2. Uploader les livraisons : <input type="file" id="fileInputLivraison" accept=".xml" />
     <div id="erreur-livraisons" style="color: red; font-size: 15px; margin-top: 4px;"></div>
   </div>
 
-  <button id="bouton-tournees" disabled>Calculer les tournées</button>
+  
+  
 
   <div id="zone-tournees"></div>
   <h2>Carte de Lyon</h2>
@@ -36,17 +40,22 @@ document.querySelector('#app').innerHTML = `
     <h2>Liste des livraisons</h2>
     <div id="livraisons">Aucune livraison chargée.</div>
   </section>
+  <button id="bouton-tournees" disabled>Calculer les tournées</button>
+  <br>
+  Tu peux enregister la planification ici : <button id="sauvegarder-planification" disabled>Sauvegarder la planification</button>
 
   <div id="ajout-livraison"></div>
 `;
 
 const fileInputCarte = document.getElementById('fileInputCarte');
 const fileInputLivraison = document.getElementById('fileInputLivraison');
+const fileInputPlanification = document.getElementById('importer-planification');
 const boutonTournees = document.getElementById('bouton-tournees');
 const statut = document.getElementById('statut');
 const zoneTournees = document.getElementById('zone-tournees');
 const zoneLivraisons = document.getElementById('livraisons');
 const erreurLivraisons = document.getElementById('erreur-livraisons');
+const boutonSauvegarderPlanification = document.getElementById('sauvegarder-planification');
 let carteChargee = false;
 
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
@@ -182,6 +191,7 @@ boutonTournees.addEventListener('click', async () => {
       : 'Tournées calculées.';
     statut.style.color = '#333';
     boutonTournees.disabled = false;
+    boutonSauvegarderPlanification.disabled = false;
   } catch (e) {
     // Une partie des assignations a pu être faite : on n'affiche rien de faux.
     effacerTournee();
@@ -190,6 +200,49 @@ boutonTournees.addEventListener('click', async () => {
     // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
     boutonTournees.disabled = plusDeDonnees;
+  }
+});
+
+fileInputPlanification.addEventListener('change', async () => {
+  const file = fileInputPlanification.files[0];
+  if (!file) return;
+  const formData = new FormData();
+  formData.append('file', file);
+  try {
+    await appelerApi(`${API}/importerPlanification`, { method: 'POST', body: formData });
+    
+    // Vider l'affichage précédent
+    effacerTournee();
+    zoneLivraisons.replaceChildren();
+    
+    // Recharger la demande et les livreurs
+    demandeCourante = await appelerApi(`${API}/demande`);
+    const coursiers = await appelerApi(`${API}/coursiers`);
+    afficherLivraisons(coursiers);
+    
+    // Afficher les tournées
+    displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
+    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    
+    statut.textContent = 'Planification importée.';
+    statut.style.color = '#333';
+  } catch (e) {
+    afficherErreur(e, statut);
+  } finally {
+    boutonTournees.disabled = false;
+  }
+});
+boutonSauvegarderPlanification.disabled = true;
+boutonSauvegarderPlanification.addEventListener('click', async () => {
+  const nom = prompt('Nom du fichier à enregistrer :', 'planification.json');
+  if (!nom) return;
+  
+  try {
+    await appelerApi(`${API}/sauvegarderPlanification?chemin=./${nom}`, { method: 'POST' });
+    statut.textContent = 'Planification sauvegardée.';
+    statut.style.color = '#333';
+  } catch (e) {
+    afficherErreur(e, statut);
   }
 });
 
