@@ -1,39 +1,38 @@
 import './displayLivreurs.css';
 import { API, appelerApi } from './api.js';
+import { couleurCoursier } from './couleurs.js';
 
+// Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
+// et, en bas, un formulaire pour en ajouter un.
 // `onChange(coursiers)` est appelé à chaque fois que la liste des coursiers
-// est relue depuis le backend (après un ajout ou un clic sur « Afficher »).
-export function setupLivreurs(zone, { onChange } = {}) {
+// est relue depuis le backend (au démarrage, après un ajout ou une resynchronisation).
+// `onActualiser()` : appelé par le bouton « Actualiser la liste » (par défaut,
+// relit seulement les coursiers).
+export function setupLivreurs(zone, { onChange, onActualiser } = {}) {
   zone.innerHTML = `
-    <section class="livreur-section">
-      <div class="livreur-header">
-        <h2>Liste des livreurs</h2>
+    <ul id="livreur-table" class="livreur-liste defile"></ul>
+    <div class="livreur-actualiser">
+      <button id="afficher-livreurs" class="livreur-lien" type="button">Actualiser la liste</button>
+    </div>
+    <form id="livreur-formulaire" class="livreur-formulaire" novalidate>
+      <div class="livreur-form-titre">Ajouter un livreur</div>
+      <div class="form-grille">
+        <label class="champ">Prénom<input type="text" name="prenom" placeholder="Exemple : Marie" autocomplete="off" /></label>
+        <label class="champ">Nom<input type="text" name="nom" placeholder="Exemple : Dupont" autocomplete="off" /></label>
       </div>
-
-      <div id="livreur-table" class="livreur-table"></div>
-
-      <div id="livreur-formulaire" hidden>
-        <div id="livreur-list" class="livreur-list"></div>
-        <div class="livreur-actions">
-          <button id="valider-livreurs" class="livreur-primary" type="button">Valider</button>
-          <button id="annuler-livreurs" class="livreur-remove" type="button">Annuler</button>
-        </div>
-      </div>
-      <p id="livreur-message" class="livreur-message" role="status"></p>
-
-      <div class="livreur-actions livreur-add-actions">
-        <button id="afficher-livreurs" class="livreur-primary" type="button">Afficher les livreurs</button>
-        <button id="ouvrir-livreurs" class="livreur-primary" type="button">Ajouter</button>
-      </div>
-    </section>
+      <p id="livreur-message" class="message" role="status"></p>
+      <button id="valider-livreurs" class="bouton-principal" type="submit">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Ajouter
+      </button>
+    </form>
   `;
 
   const afficherBouton = zone.querySelector('#afficher-livreurs');
-  const ouvrirLivreurs = zone.querySelector('#ouvrir-livreurs');
-  const formulaireLivreurs = zone.querySelector('#livreur-formulaire');
-  const livreurList = zone.querySelector('#livreur-list');
+  const formulaire = zone.querySelector('#livreur-formulaire');
+  const champPrenom = formulaire.elements.prenom;
+  const champNom = formulaire.elements.nom;
   const validerLivreurs = zone.querySelector('#valider-livreurs');
-  const annulerLivreurs = zone.querySelector('#annuler-livreurs');
   const livreurMessage = zone.querySelector('#livreur-message');
   const livreurTable = zone.querySelector('#livreur-table');
 
@@ -42,88 +41,41 @@ export function setupLivreurs(zone, { onChange } = {}) {
 
   function afficherMessage(message, type = '') {
     livreurMessage.textContent = message;
-    livreurMessage.className = `livreur-message ${type}`.trim();
-  }
-
-  // Un champ texte avec son libellé ; `name` sert à le retrouver à la validation.
-  function creerChamp(libelle, name, placeholder) {
-    const label = document.createElement('label');
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.name = name;
-    input.placeholder = placeholder;
-    label.append(document.createTextNode(libelle), input);
-    return label;
-  }
-
-  function actualiserNumeros() {
-    const cards = [...livreurList.querySelectorAll('.livreur-card')];
-    cards.forEach((card, index) => {
-      card.querySelector('.livreur-card-titre').textContent = `Nouveau livreur ${index + 1}`;
-      card.querySelector('.livreur-remove').hidden = cards.length === 1;
-    });
-  }
-
-  function ajouterBlocLivreur() {
-    const card = document.createElement('div');
-    card.className = 'livreur-card';
-
-    const titre = document.createElement('strong');
-    titre.className = 'livreur-card-titre';
-
-    const champs = document.createElement('div');
-    champs.className = 'livreur-champs';
-    const champPrenom = creerChamp('Prénom', 'prenom', 'Exemple : Marie');
-    champs.append(champPrenom, creerChamp('Nom', 'nom', 'Exemple : Dupont'));
-
-    const remove = document.createElement('button');
-    remove.type = 'button';
-    remove.className = 'livreur-remove';
-    remove.textContent = 'Retirer';
-    remove.addEventListener('click', () => {
-      card.remove();
-      actualiserNumeros();
-    });
-
-    card.append(titre, champs, remove);
-    livreurList.insertBefore(card, livreurList.querySelector('.livreur-add-card'));
-    actualiserNumeros();
-    champPrenom.querySelector('input').focus();
-  }
-
-  function ajouterBoutonAutreLivreur() {
-    const addCard = document.createElement('button');
-    addCard.type = 'button';
-    addCard.className = 'livreur-add-card';
-    addCard.textContent = 'Ajouter un autre livreur';
-    addCard.addEventListener('click', ajouterBlocLivreur);
-    livreurList.appendChild(addCard);
-  }
-
-  function fermerFormulaire() {
-    livreurList.replaceChildren();
-    formulaireLivreurs.hidden = true;
-    ouvrirLivreurs.hidden = false;
+    livreurMessage.className = `message ${type}`.trim();
   }
 
   function afficherTable() {
     livreurTable.replaceChildren();
     if (coursiersConnus.length === 0) {
-      livreurTable.textContent = 'Aucun livreur.';
+      const vide = document.createElement('li');
+      vide.className = 'vide';
+      vide.textContent = 'Aucun livreur.';
+      livreurTable.appendChild(vide);
       return;
     }
     coursiersConnus.forEach(coursier => {
-      const row = document.createElement('div');
+      const row = document.createElement('li');
       row.className = 'livreur-row';
 
-      const id = document.createElement('strong');
-      id.textContent = String(coursier.id).padStart(4, '0');
+      const initiales = document.createElement('span');
+      initiales.className = 'livreur-avatar';
+      initiales.setAttribute('aria-hidden', 'true');
+      // Même couleur que ses tournées sur la carte (liée à l'id du coursier).
+      initiales.style.background = couleurCoursier(coursier.id);
+      initiales.textContent = `${coursier.prenom?.[0] ?? ''}${coursier.nom?.[0] ?? ''}`.toUpperCase() || '?';
 
-      const name = document.createElement('span');
+      const texte = document.createElement('div');
+      texte.className = 'livreur-texte';
+      const name = document.createElement('div');
+      name.className = 'livreur-nom';
       const nomComplet = `${coursier.prenom} ${coursier.nom}`.trim();
       name.textContent = nomComplet || '(sans nom)';
+      const id = document.createElement('div');
+      id.className = 'livreur-id';
+      id.textContent = `#${String(coursier.id).padStart(4, '0')}`;
+      texte.append(name, id);
 
-      row.append(id, name);
+      row.append(initiales, texte);
       livreurTable.appendChild(row);
     });
   }
@@ -133,57 +85,41 @@ export function setupLivreurs(zone, { onChange } = {}) {
   async function chargerCoursiers() {
     try {
       coursiersConnus = await appelerApi(`${API}/coursiers`);
-      afficherTable();
-      onChange?.(coursiersConnus);
-      return true;
     } catch (error) {
-      afficherMessage(error.message, 'error');
-      return false;
+      // Pas de carte côté backend (ex. il vient de redémarrer) : il n'a donc
+      // plus aucun coursier. On vide la liste au lieu de garder l'ancienne.
+      if (error.code !== 'CARTE_NON_CHARGEE') {
+        afficherMessage(error.message, 'error');
+        return false;
+      }
+      coursiersConnus = [];
     }
+    afficherTable();
+    onChange?.(coursiersConnus);
+    return true;
   }
 
   afficherBouton.addEventListener('click', async () => {
     afficherMessage('');
-    await chargerCoursiers();
+    if (onActualiser) await onActualiser();
+    else await chargerCoursiers();
   });
 
-  ouvrirLivreurs.addEventListener('click', () => {
-    formulaireLivreurs.hidden = false;
-    ouvrirLivreurs.hidden = true;
-    afficherMessage('');
+  formulaire.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const nouveau = { prenom: champPrenom.value.trim(), nom: champNom.value.trim() };
 
-    livreurList.replaceChildren();
-    ajouterBoutonAutreLivreur();
-    ajouterBlocLivreur();
-  });
-
-  annulerLivreurs.addEventListener('click', () => {
-    fermerFormulaire();
-    afficherMessage('');
-  });
-
-  validerLivreurs.addEventListener('click', async () => {
-    const cards = [...livreurList.querySelectorAll('.livreur-card')];
-    const nouveaux = cards.map(card => ({
-      prenom: card.querySelector('input[name="prenom"]').value.trim(),
-      nom: card.querySelector('input[name="nom"]').value.trim()
-    }));
-
-    // Chaque livreur doit avoir un prénom et un nom.
-    const vide = cards
-      .flatMap(card => [...card.querySelectorAll('input')])
-      .find(input => input.value.trim() === '');
+    // Le livreur doit avoir un prénom et un nom.
+    const vide = [champPrenom, champNom].find(input => input.value.trim() === '');
     if (vide) {
-      afficherMessage('Veuillez renseigner le prénom et le nom de chaque livreur.', 'error');
+      afficherMessage('Veuillez renseigner le prénom et le nom du livreur.', 'error');
       vide.focus();
       return;
     }
 
-    // Pas deux fois la même personne (sans tenir compte des majuscules),
-    // ni entre les nouveaux, ni avec les livreurs déjà connus.
+    // Pas deux fois la même personne (sans tenir compte des majuscules).
     const cle = c => `${c.prenom} ${c.nom}`.trim().toLowerCase();
-    const tous = [...coursiersConnus, ...nouveaux].map(cle);
-    if (new Set(tous).size !== tous.length) {
+    if (coursiersConnus.some(c => cle(c) === cle(nouveau))) {
       afficherMessage('Deux livreurs ne peuvent pas avoir le même prénom et nom.', 'error');
       return;
     }
@@ -196,18 +132,30 @@ export function setupLivreurs(zone, { onChange } = {}) {
       await appelerApi(`${API}/add-coursiers`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(nouveaux)
+        body: JSON.stringify([nouveau])
       });
 
-      fermerFormulaire();
-      // On relit la liste du backend pour afficher les ids qu'il a attribués.
+      formulaire.reset();
+      // On relit la liste du backend pour afficher l'id qu'il a attribué.
       if (await chargerCoursiers()) {
-        afficherMessage(`${nouveaux.length} livreur(s) ajouté(s).`, 'success');
+        afficherMessage(`${nouveau.prenom} ${nouveau.nom} ajouté(e).`, 'success');
       }
+      champPrenom.focus();
     } catch (error) {
       afficherMessage(error.message, 'error');
     } finally {
       validerLivreurs.disabled = false;
     }
   });
+
+  // Liste chargée dès le démarrage (si le backend répond).
+  chargerCoursiers();
+
+  // Permet de relire la liste depuis l'extérieur (ex. après un import).
+  return {
+    recharger() {
+      afficherMessage('');
+      return chargerCoursiers();
+    }
+  };
 }

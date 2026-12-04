@@ -130,8 +130,11 @@ Le dossier `ressources/` ne contient **pas de code** : seulement des fichiers de
 | `GET`   | `/api/coursiers/{id}`        | Un coursier                                                                 | -                | `200` + `Coursier`, `404` si id inconnu |
 | `POST`  | `/api/coursiers/{id}/assignLivraisons` | Assigne des livraisons au coursier et calcule sa tournée          | JSON `[id, ...]` | `200` + `Coursier`, `404` coursier/livraison inconnu, `409` pas de livraisons, `422` tournée impossible |
 | `DELETE`| `/api/deleteAllLivraisonsForCoursiers` | Retire les livraisons de tous les coursiers                       | -                | `200`, `409` si pas de carte |
+| `GET`   | `/api/demande`               | Demande de livraisons chargée                                               | -                | `200` + `DemandeLivraisons`, `409` si pas de carte / livraisons |
+| `GET`   | `/api/exporterPlanification` | Fichier de sauvegarde à télécharger : carte, demande, coursiers et leurs livraisons (sans les tournées) | - | `200` + fichier XML (`Content-Disposition: attachment; filename="planification.xml"`), `409` si pas de carte / livraisons |
+| `POST`  | `/api/importerPlanification` | Remplace tout par la planification du fichier (pas besoin de carte chargée avant). Les tournées valent `null` : relancer le calcul | `file` (XML sauvegarde) | `200` + `{"intersections": n, "troncons": m, "livraisons": l, "coursiers": c}`, `400` si fichier invalide (la planification actuelle est gardée) |
 
-Les deux `upload-*` reçoivent le fichier en `multipart/form-data` (champ `file`), pas en JSON. Les fichiers uploadés ne sont pas enregistrés sur le disque.
+Les deux `upload-*` et `importerPlanification` reçoivent le fichier en `multipart/form-data` (champ `file`), pas en JSON. Les fichiers uploadés ne sont pas enregistrés sur le disque.
 
 
 ### Exemple de réponse
@@ -178,6 +181,7 @@ Toutes les erreurs de l'API ont le même format :
 |-------|---------------------------|-----------------------------------------------------------|
 | `400` | `CARTE_INVALIDE`          | Fichier de carte illisible ou mal formé                   |
 | `400` | `LIVRAISONS_INVALIDES`    | Fichier de livraisons illisible ou mal formé              |
+| `400` | `SAUVEGARDE_INVALIDE`     | Fichier de sauvegarde mal formé (le message commence par « Carte : » ou « Demande : » si l'erreur est dans cette partie) |
 | `400` | `ADRESSES_INCONNUES`      | Adresse de la demande absente de la carte (`details.adresses`) |
 | `409` | `CARTE_NON_CHARGEE`       | Action qui demande une carte, avant tout upload de carte  |
 | `409` | `LIVRAISONS_NON_CHARGEES` | Calcul de tournée sans livraisons chargées                |
@@ -218,6 +222,45 @@ Charge par le backend via `livraisons.charger_livraisons(chemin)`.
 | `livraison/adresseLivraison`  | entier | oui  | Adresse de livraison                      |
 | `livraison/dureeEnlevement`  | entier (secondes) | oui | Doit etre >= 0                |
 | `livraison/dureeLivraison`   | entier (secondes) | oui | Doit etre >= 0                |
+
+### Fichier de sauvegarde d'une planification (XML)
+
+Produit par `GET /api/exporterPlanification`, relu par `POST /api/importerPlanification`
+(voir `backend/sauvegarde/sauvegarde.py`). Il contient tel quel un fichier de plan
+(`<reseau>`) et un fichier de livraisons (`<demandeDeLivraisons>`), relus par les
+mêmes parseurs, plus les coursiers :
+
+```xml
+<?xml version='1.0' encoding='utf-8'?>
+<planification>
+  <reseau>
+    <noeud id="25175791" latitude="45.75406" longitude="4.857418"/>
+    <troncon origine="25175791" destination="2129259178" longueur="69.9" nomRue="Rue Danton"/>
+  </reseau>
+  <demandeDeLivraisons>
+    <entrepot adresse="342873658" heureDepart="8:0:0"/>
+    <livraison adresseEnlevement="208769039" adresseLivraison="25173820"
+               dureeEnlevement="180" dureeLivraison="240"/>
+  </demandeDeLivraisons>
+  <coursiers>
+    <coursier id="1" prenom="Marie" nom="Dupont">
+      <livraison numero="1"/>
+    </coursier>
+  </coursiers>
+</planification>
+```
+
+| Element / attribut    | Type      | Obligatoire | Remarques                                  |
+|-----------------------|-----------|-------------|--------------------------------------------|
+| `reseau`              | -         | oui         | Même contenu qu'un fichier de plan         |
+| `demandeDeLivraisons` | -         | oui         | Même contenu qu'un fichier de livraisons ; ses adresses doivent être sur la carte |
+| `coursiers`           | -         | non         | Absent = aucun coursier                    |
+| `coursier/id`         | entier >= 1 | oui       | Unique                                     |
+| `coursier/prenom`, `coursier/nom` | texte | oui |                                            |
+| `coursier/livraison/numero` | entier >= 1 | oui | Position de la livraison dans `<demandeDeLivraisons>`, à partir de 1 (c'est aussi son id après l'import) |
+
+Les tournées ne sont pas enregistrées : après un import, chaque coursier retrouve
+ses livraisons avec une tournée `null`, et il faut relancer le calcul des tournées.
 
 
 ## Documentation

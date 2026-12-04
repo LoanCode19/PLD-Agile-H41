@@ -1,3 +1,5 @@
+import { GRIS, couleurCoursier } from './couleurs.js';
+
 export function formatTime(seconds) {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
@@ -46,6 +48,32 @@ export function lireAssignations(zone) {
   return parCoursier;
 }
 
+// Petites flèches devant les adresses : vers le haut = enlèvement, vers le bas = livraison
+// (mêmes symboles que sur la carte).
+const FLECHE_HAUT =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Enlèvement"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>';
+const FLECHE_BAS =
+  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" ' +
+  'stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Livraison"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>';
+
+// Filtre choisi (« toutes » ou « non-assignees ») : gardé d'un affichage à l'autre.
+let filtre = 'toutes';
+
+// Une ligne « flèche + adresse + durée ». textContent pour les valeurs venant
+// du backend (pas d'injection HTML).
+function lignePoint(fleche, adresse, duree) {
+  const ligne = document.createElement('span');
+  ligne.className = 'liv-point';
+  ligne.innerHTML = fleche;
+  const b = document.createElement('b');
+  b.textContent = `#${adresse}`;
+  const d = document.createElement('span');
+  d.textContent = formatDuration(duree);
+  ligne.append(b, d);
+  return ligne;
+}
+
 // Affiche la demande, avec pour chaque livraison une liste déroulante pour
 // choisir son coursier. `coursiers` vient de GET /api/coursiers.
 // Si les listes sont déjà affichées (ex. on vient d'ajouter un livreur), les
@@ -54,7 +82,15 @@ export function lireAssignations(zone) {
 export function displayLivraisons(data, coursiers, zone) {
   // Les erreurs sont traitées avant (appelerApi) : `data` est toujours valide.
   const choixEnCours = choixActuels(zone);
-  zone.innerHTML = '';
+
+  // Conserver également les choix « Non assignée ».
+  zone.querySelectorAll('select[data-livraison]').forEach(select => {
+    if (select.value === '') {
+      choixEnCours.set(Number(select.dataset.livraison), null);
+    }
+  });
+
+  zone.replaceChildren();
 
   // idLivraison -> idCoursier, d'après le backend.
   const assigneeA = new Map();
@@ -62,39 +98,75 @@ export function displayLivraisons(data, coursiers, zone) {
     for (const livraison of coursier.livraisons) assigneeA.set(livraison.id, coursier.id);
   }
 
-  const summary = document.createElement('p');
+  // En-tête : résumé de la demande + filtre.
+  const entete = document.createElement('div');
+  entete.className = 'liv-entete';
 
-  summary.textContent =
-    `Entrepôt : ${data.adresse_entrepot} | ` +
-    `Départ : ${formatTime(data.heure_depart)} | ` +
-    `${data.livraisons.length} livraison(s)`;
-
-  zone.appendChild(summary);
+  const resume = document.createElement('div');
+  resume.className = 'liv-resume';
+  for (const [libelle, valeur] of [
+    ['Entrepôt', `#${data.adresse_entrepot}`],
+    ['Départ', formatTime(data.heure_depart)],
+    ['Livraisons', String(data.livraisons.length)],
+  ]) {
+    const carte = document.createElement('div');
+    const small = document.createElement('small');
+    small.textContent = libelle;
+    const strong = document.createElement('strong');
+    strong.textContent = valeur;
+    strong.title = valeur;
+    carte.append(small, strong);
+    resume.appendChild(carte);
+  }
+  entete.appendChild(resume);
 
   if (coursiers.length === 0) {
     const aide = document.createElement('p');
-    aide.style.color = '#b91c1c';
+    aide.className = 'liv-alerte';
     aide.textContent = 'Aucun livreur : ajoutez des livreurs pour pouvoir assigner les livraisons.';
-    zone.appendChild(aide);
+    entete.appendChild(aide);
   }
 
+  const filtres = document.createElement('div');
+  filtres.className = 'filtres';
+  filtres.setAttribute('role', 'group');
+  filtres.setAttribute('aria-label', 'Filtrer les livraisons');
+  const boutonToutes = document.createElement('button');
+  const boutonNonAssignees = document.createElement('button');
+  for (const [bouton, valeur] of [[boutonToutes, 'toutes'], [boutonNonAssignees, 'non-assignees']]) {
+    bouton.type = 'button';
+    bouton.className = 'filtre';
+    bouton.addEventListener('click', () => {
+      filtre = valeur;
+      appliquerFiltre();
+    });
+  }
+  filtres.append(boutonToutes, boutonNonAssignees);
+  entete.appendChild(filtres);
+
   const list = document.createElement('ul');
+  list.className = 'liv-liste defile';
 
   data.livraisons.forEach(livraison => {
     const item = document.createElement('li');
+    item.className = 'liv-ligne';
 
     // On affiche l'id donné par l'API (et non la position dans la liste) :
     // c'est le même numéro que celui affiché sur la carte.
-    const texte = document.createElement('span');
-    texte.textContent =
-      `Livraison ${livraison.id} — ` +
-      `Enlèvement : ${livraison.adresse_enlevement} ` +
-      `(${formatDuration(livraison.duree_enlevement)}) — ` +
-      `Livraison : ${livraison.adresse_livraison} ` +
-      `(${formatDuration(livraison.duree_livraison)}) — `;
+    const numero = document.createElement('span');
+    numero.className = 'liv-numero';
+    numero.textContent = livraison.id;
+
+    const points = document.createElement('div');
+    points.className = 'liv-points';
+    points.append(
+      lignePoint(FLECHE_HAUT, livraison.adresse_enlevement, livraison.duree_enlevement),
+      lignePoint(FLECHE_BAS, livraison.adresse_livraison, livraison.duree_livraison),
+    );
 
     const select = document.createElement('select');
     select.dataset.livraison = livraison.id;
+    select.setAttribute('aria-label', `Livreur de la livraison ${livraison.id}`);
     select.add(new Option('Non assignée', ''));
     for (const coursier of coursiers) {
       select.add(new Option(nomCoursier(coursier), coursier.id));
@@ -104,10 +176,34 @@ export function displayLivraisons(data, coursiers, zone) {
       : assigneeA.get(livraison.id);
     // Un coursier qui n'existe plus (ex. nouvelle carte) retombe sur « Non assignée ».
     select.value = coursiers.some(c => c.id === choisi) ? String(choisi) : '';
+    select.addEventListener('change', appliquerFiltre);
 
-    item.append(texte, select);
+    item.append(numero, points, select);
     list.appendChild(item);
   });
 
-  zone.appendChild(list);
+  zone.append(entete, list);
+  appliquerFiltre();
+
+  // Met à jour les compteurs du filtre et masque les lignes déjà assignées
+  // quand on ne veut voir que les non assignées.
+  function appliquerFiltre() {
+    const lignes = [...list.querySelectorAll('.liv-ligne')];
+    let nbNonAssignees = 0;
+    for (const ligne of lignes) {
+      const idCoursier = ligne.querySelector('select').value;
+      const nonAssignee = idCoursier === '';
+      if (nonAssignee) nbNonAssignees++;
+      ligne.classList.toggle('non-assignee', nonAssignee);
+      // Pastille du numéro : couleur du coursier choisi (la même que sur la
+      // carte), gris si la livraison n'est assignée à personne.
+      ligne.querySelector('.liv-numero').style.background =
+        nonAssignee ? GRIS : couleurCoursier(Number(idCoursier));
+      ligne.hidden = filtre === 'non-assignees' && !nonAssignee;
+    }
+    boutonToutes.textContent = `Toutes (${lignes.length})`;
+    boutonNonAssignees.textContent = `Non assignées (${nbNonAssignees})`;
+    boutonToutes.setAttribute('aria-pressed', String(filtre === 'toutes'));
+    boutonNonAssignees.setAttribute('aria-pressed', String(filtre === 'non-assignees'));
+  }
 }

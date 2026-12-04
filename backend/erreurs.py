@@ -53,6 +53,12 @@ class FichierLivraisonsInvalide(FichierInvalide):
     code = "LIVRAISONS_INVALIDES"
 
 
+class FichierSauvegardeInvalide(FichierInvalide):
+    """Le fichier de sauvegarde d'une planification est invalide."""
+
+    code = "SAUVEGARDE_INVALIDE"
+
+
 class AdressesInconnues(ErreurMetier):
     """Des adresses de la demande n'existent pas sur la carte chargee."""
 
@@ -64,6 +70,13 @@ class AdressesInconnues(ErreurMetier):
             f"{' ...' if len(adresses) > 5 else ''} (mauvaise carte ?)",
             details={"adresses": adresses},
         )
+
+
+class LivraisonIncoherente(ErreurMetier):
+    """Une livraison ajoutee a la main n'a pas de sens (ex : enlevement et
+    livraison a la meme adresse, ou a l'entrepot)."""
+
+    code = "LIVRAISON_INCOHERENTE"
 
 
 # --- Etat de l'application ---------------------------------------------------

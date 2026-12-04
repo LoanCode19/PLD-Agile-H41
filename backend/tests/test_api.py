@@ -200,6 +200,81 @@ class TestAssignation:
         assert api.planification.coursiers[1].livraisons == []
 
 
+class TestAjoutLivraison:
+    # Adresses de petitPlan (voir demandePetit1.xml).
+    ENTREPOT = 342873658
+    A, B = 208769039, 25173820
+
+    def ajouter(self, client, enlevement, livraison):
+        return client.post("/api/addNewDelivery", params={
+            "adresse_enlevement": enlevement, "adresse_livraison": livraison,
+            "duree_enlevement": 60, "duree_livraison": 120,
+        })
+
+    def test_ajout_donne_l_id_suivant(self, client_avec_livraisons):
+        reponse = self.ajouter(client_avec_livraisons, self.B, self.A)
+        assert reponse.status_code == 200
+        assert [l["id"] for l in reponse.json()["livraisons"]] == [1, 2]
+
+    def test_meme_adresse_refusee(self, client_avec_livraisons):
+        erreur(self.ajouter(client_avec_livraisons, self.A, self.A), 400, "LIVRAISON_INCOHERENTE")
+        assert len(api.planification.demande.livraisons) == 1
+
+    def test_adresse_de_l_entrepot_refusee(self, client_avec_livraisons):
+        erreur(self.ajouter(client_avec_livraisons, self.ENTREPOT, self.A), 400, "LIVRAISON_INCOHERENTE")
+        erreur(self.ajouter(client_avec_livraisons, self.A, self.ENTREPOT), 400, "LIVRAISON_INCOHERENTE")
+
+    def test_id_unique_meme_si_un_id_manque(self, client_avec_livraisons):
+        self.ajouter(client_avec_livraisons, self.B, self.A)  # id 2
+        del api.planification.demande.livraisons[0]  # il reste la livraison 2
+        reponse = self.ajouter(client_avec_livraisons, self.A, self.B)
+        assert [l["id"] for l in reponse.json()["livraisons"]] == [2, 3]
+
+
+class TestSauvegarde:
+    def exporter(self, client):
+        """Coursier 1 avec la livraison 1, puis export."""
+        ajouter_coursier(client)
+        client.post("/api/coursiers/1/assignLivraisons", json=[1])
+        reponse = client.get("/api/exporterPlanification")
+        assert reponse.status_code == 200
+        return reponse
+
+    def test_export_est_un_fichier_a_telecharger(self, client_avec_livraisons):
+        reponse = self.exporter(client_avec_livraisons)
+        assert reponse.headers["content-type"].startswith("application/xml")
+        assert "attachment" in reponse.headers["content-disposition"]
+
+    def test_export_sans_livraisons(self, client_avec_carte):
+        erreur(client_avec_carte.get("/api/exporterPlanification"), 409, "LIVRAISONS_NON_CHARGEES")
+
+    def test_import_sans_carte_chargee(self, client_avec_livraisons):
+        contenu = self.exporter(client_avec_livraisons).text
+        api.planification = None  # comme après un redémarrage du serveur
+
+        reponse = upload_texte(client_avec_livraisons, "/api/importerPlanification", contenu)
+        assert reponse.status_code == 200
+        assert reponse.json()["livraisons"] == 1
+        assert reponse.json()["coursiers"] == 1
+        coursier = client_avec_livraisons.get("/api/coursiers/1").json()
+        assert [l["id"] for l in coursier["livraisons"]] == [1]
+        assert coursier["tournee"] is None  # à recalculer
+
+    def test_import_refuse_ne_change_rien(self, client_avec_livraisons):
+        avant = api.planification
+        reponse = upload_texte(client_avec_livraisons, "/api/importerPlanification", "pas du xml")
+        erreur(reponse, 400, "SAUVEGARDE_INVALIDE")
+        assert api.planification is avant
+
+    def test_nouveau_coursier_n_ecrase_pas_un_coursier_importe(self, client_avec_livraisons):
+        contenu = self.exporter(client_avec_livraisons).text
+        api.current_coursier_id = 1  # comme après un redémarrage du serveur
+        upload_texte(client_avec_livraisons, "/api/importerPlanification", contenu)
+
+        ajouter_coursier(client_avec_livraisons)
+        assert [c["id"] for c in client_avec_livraisons.get("/api/coursiers").json()] == [1, 2]
+
+
 class TestFormatDesErreurs:
     def test_bug_donne_une_500_lisible_avec_cors(self, client_avec_livraisons, monkeypatch):
         def bug(self, id):
