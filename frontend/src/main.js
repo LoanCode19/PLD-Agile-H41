@@ -254,25 +254,35 @@ fileInputLivraison.addEventListener('change', async () => {
   await calculerTournees({ auto: true });
 });
 
+// Envoie au backend les assignations choisies dans les listes déroulantes :
+// on vide d'abord les livraisons de tous les coursiers, puis on assigne à
+// chacun les siennes. Avec calculer = true le backend calcule aussi sa
+// tournée ; sinon il enregistre seulement les livraisons (ex. pour l'export).
+// Renvoie les assignations envoyées (Map idCoursier -> [ids des livraisons]).
+async function envoyerAssignations({ calculer = true } = {}) {
+  const assignations = lireAssignations(zoneLivraisons);
+  const route = calculer ? 'assignLivraisons' : 'assignLivraisonsSansTournee';
+  await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
+  for (const [idCoursier, idsLivraisons] of assignations) {
+    await appelerApi(`${API}/coursiers/${idCoursier}/${route}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(idsLivraisons)
+    });
+  }
+  return assignations;
+}
+
 // 3. Calcul : appelé par le bouton, et automatiquement après le chargement
 // des livraisons (auto = true) pour afficher les points sur la carte.
 async function calculerTournees({ auto = false } = {}) {
-  const assignations = lireAssignations(zoneLivraisons);
-
   boutonTournees.disabled = true;
   afficherStatut('Calcul des tournées en cours...', 'attente');
   const minuteurIndicateur = setTimeout(() => {
     indicateurChargement.hidden = false;
   }, DELAI_INDICATEUR_MS);
   try {
-    await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
-    for (const [idCoursier, idsLivraisons] of assignations) {
-      await appelerApi(`${API}/coursiers/${idCoursier}/assignLivraisons`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(idsLivraisons)
-      });
-    }
+    const assignations = await envoyerAssignations();
     displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
     displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
 
@@ -301,10 +311,12 @@ async function calculerTournees({ auto = false } = {}) {
 boutonTournees.addEventListener('click', () => calculerTournees());
 
 // 4. Import : remplace toute la planification (carte, demande, coursiers et
-// leurs livraisons). Le backend ne recalcule pas les tournées : on affiche
-// les livraisons avec les assignations importées, puis l'utilisateur lance
-// le calcul. Si le fichier est refusé, le backend garde la planification
-// actuelle : on ne touche donc à rien et on affiche juste l'erreur.
+// leurs livraisons). Le backend ne recalcule pas les tournées : comme après
+// un chargement de livraisons, tous les points sont affichés en gris sur la
+// carte (non assignés), les listes déroulantes reprennent les assignations
+// importées, puis l'utilisateur lance le calcul. Si le fichier est refusé,
+// le backend garde la planification actuelle : on ne touche donc à rien et
+// on affiche juste l'erreur.
 fileInputPlanification.addEventListener('change', async () => {
   if (fileInputPlanification.files.length === 0) return; // l'utilisateur a annulé la sélection du fichier
 
@@ -332,6 +344,9 @@ fileInputPlanification.addEventListener('change', async () => {
     // Relit les livreurs : met à jour le panneau Livreurs et, via onChange,
     // les listes déroulantes (préremplies avec les assignations importées).
     if (!(await livreurs.recharger())) throw new ErreurApi('INCONNUE', 'Impossible de relire les livreurs');
+    // Pas de tournée calculée : tous les points en gris, assignés ou non.
+    displayTournees([], tourneeLayer, zoneTournees);
+    displayPointsNonAssignes(await appelerApi(`${API}/points-livraisons`), tourneeLayer, zoneTournees);
   } catch (e) {
     afficherErreur(e, statut);
     return;
@@ -346,12 +361,15 @@ fileInputPlanification.addEventListener('change', async () => {
     'Calculez les tournées pour les afficher.', 'ok');
 });
 
-// 5. Export : le backend renvoie la planification en XML ; on la propose au
-// téléchargement sous le nom planification.xml (lien <a download> temporaire).
+// 5. Export : on envoie d'abord au backend les assignations affichées, sans
+// calculer les tournées (l'export ne les contient pas), puis le backend
+// renvoie la planification en XML ; on la propose au téléchargement sous le
+// nom planification.xml (lien <a download> temporaire).
 boutonSauvegarderPlanification.disabled = true; // actif dès que des livraisons sont chargées
 boutonSauvegarderPlanification.addEventListener('click', async () => {
   boutonSauvegarderPlanification.disabled = true;
   try {
+    await envoyerAssignations({ calculer: false });
     const fichier = await telechargerApi(`${API}/exporterPlanification`);
     const url = URL.createObjectURL(fichier);
     const lien = document.createElement('a');

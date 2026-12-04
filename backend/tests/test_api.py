@@ -171,6 +171,17 @@ class TestTournee:
     def test_points_non_assignes_sans_livraisons(self, client_avec_carte):
         erreur(client_avec_carte.get("/api/points-non-assignes"), 409, "LIVRAISONS_NON_CHARGEES")
 
+    def test_points_livraisons_inclut_les_assignees(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[1])
+        points = client.get("/api/points-livraisons").json()
+        assert [(p["type"], p["livraison"]["id"]) for p in points] == [
+            ("enlevement", 1), ("livraison", 1)]
+        assert all(p["latitude"] and p["longitude"] for p in points)
+
+    def test_points_livraisons_sans_livraisons(self, client_avec_carte):
+        erreur(client_avec_carte.get("/api/points-livraisons"), 409, "LIVRAISONS_NON_CHARGEES")
+
 
 class TestAssignation:
     def test_coursier_inconnu(self, client_avec_livraisons):
@@ -198,6 +209,38 @@ class TestAssignation:
         reponse = client_avec_livraisons.post("/api/coursiers/1/assignLivraisons", json=[1])
         erreur(reponse, 422, "TOURNEE_IMPOSSIBLE")
         assert api.planification.coursiers[1].livraisons == []
+
+
+class TestAssignationSansTournee:
+    def test_assigne_sans_calculer_la_tournee(self, client_avec_livraisons, monkeypatch):
+        def interdit(self, id):
+            raise AssertionError("la tournée ne doit pas être calculée")
+        monkeypatch.setattr(api.Planification, "calculer_tournee", interdit)
+        ajouter_coursier(client_avec_livraisons)
+        reponse = client_avec_livraisons.post(
+            "/api/coursiers/1/assignLivraisonsSansTournee", json=[1, 1])
+        assert reponse.status_code == 200
+        assert [l["id"] for l in reponse.json()["livraisons"]] == [1]
+        assert reponse.json()["tournee"] is None
+
+    def test_remet_la_tournee_a_null(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/coursiers/1/assignLivraisons", json=[1])
+        assert api.planification.coursiers[1].tournee is not None
+        client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[1])
+        assert api.planification.coursiers[1].tournee is None
+
+    def test_coursier_inconnu(self, client_avec_livraisons):
+        reponse = client_avec_livraisons.post(
+            "/api/coursiers/42/assignLivraisonsSansTournee", json=[1])
+        erreur(reponse, 404, "COURSIER_INCONNU")
+
+    def test_livraison_inconnue_ne_modifie_pas_le_coursier(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[1])
+        reponse = client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[1, 99])
+        assert erreur(reponse, 404, "LIVRAISONS_INCONNUES")["details"] == {"livraisons": [99]}
+        assert [l.id for l in api.planification.coursiers[1].livraisons] == [1]
 
 
 class TestAjoutLivraison:
