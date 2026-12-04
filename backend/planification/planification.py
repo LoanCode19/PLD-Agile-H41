@@ -15,7 +15,7 @@ from erreurs import (
     CoursierInconnu,
     LivraisonsNonChargees,
 )
-from livraisons.parseur_livraisons import DemandeLivraisons, charger_livraisons
+from livraisons.parseur_livraisons import DemandeLivraisons, Livraison, charger_livraisons
 from routeGraph.routeGraph import RouteGraph
 from shortestPath.shortestPathFinder import ShortestPathFinder
 from tournee.tournee import Passage, Tournee, TypeArret
@@ -104,8 +104,8 @@ class Planification:
         ).calculer_tournee()
         return coursier.tournee
 
-    def points_non_assignes(self) -> list[Passage]:
-        """Enlèvements et livraisons de la demande qu'aucun coursier n'a,
+    def points_livraisons(self) -> list[Passage]:
+        """Enlèvements et livraisons de toute la demande, assignés ou non,
         avec leurs coordonnées pour les afficher sur la carte (sans horaires :
         ils ne font partie d'aucune tournée).
 
@@ -114,11 +114,24 @@ class Planification:
         """
         if self.demande is None:
             raise LivraisonsNonChargees()
+        return self._points(self.demande.livraisons)
+
+    def points_non_assignes(self) -> list[Passage]:
+        """Comme points_livraisons, mais seulement pour les livraisons
+        qu'aucun coursier n'a.
+
+        Raises:
+            LivraisonsNonChargees: aucune demande chargée.
+        """
+        if self.demande is None:
+            raise LivraisonsNonChargees()
         assignees = {l.id for c in self.coursiers.values() for l in c.livraisons}
+        return self._points([l for l in self.demande.livraisons if l.id not in assignees])
+
+    def _points(self, livraisons: list[Livraison]) -> list[Passage]:
+        """Enlèvement puis livraison de chaque livraison, avec coordonnées."""
         points = []
-        for livraison in self.demande.livraisons:
-            if livraison.id in assignees:
-                continue
+        for livraison in livraisons:
             for type, adresse in (
                 (TypeArret.ENLEVEMENT, livraison.adresse_enlevement),
                 (TypeArret.LIVRAISON, livraison.adresse_livraison),
