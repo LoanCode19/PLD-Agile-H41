@@ -1,5 +1,21 @@
 import { API, appelerApi } from './api.js';
 
+// Deuxième ligne sous une adresse : on tape une adresse texte, le backend la
+// géocode et renvoie l'intersection la plus proche, dont l'id remplit le
+// champ `cible` (adresse_enlevement ou adresse_livraison).
+const ICONE_LOUPE =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
+  'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+const ligneRecherche = (cible, libelle) => `
+  <div class="champ recherche-adresse">
+    <div class="recherche">
+      <input type="text" data-cible="${cible}" placeholder="ou rechercher une adresse"
+             aria-label="Rechercher l'adresse ${libelle}" />
+      <button type="button" class="bouton-secondaire" data-cible="${cible}"
+              title="Rechercher" aria-label="Rechercher l'adresse ${libelle}">${ICONE_LOUPE}</button>
+    </div>
+  </div>`;
+
 // Formulaire « Ajouter une livraison », affiché dans le panneau Livraisons
 // sous un <details>. `onAjout(demande)` est appelé avec la demande renvoyée
 // par le backend après un ajout réussi (pour actualiser l'affichage).
@@ -15,6 +31,8 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
           Adresse de livraison
           <input type="number" name="adresse_livraison" min="1" step="1" required />
         </label>
+        ${ligneRecherche('adresse_enlevement', "d'enlèvement")}
+        ${ligneRecherche('adresse_livraison', 'de livraison')}
 
         <fieldset class="champ champ-duree">
           <legend>Durée d'enlèvement</legend>
@@ -42,13 +60,47 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
 
   const formulaire = zone.querySelector('#form-ajout-livraison');
   const message = zone.querySelector('#message-ajout-livraison');
-  const boutonAjouter = formulaire.querySelector('button');
+  const boutonAjouter = formulaire.querySelector('button[type="submit"]');
+  const boutonsRecherche = formulaire.querySelectorAll('.recherche button');
 
   // type : '' (neutre), 'success', 'warning' ou 'error' (classes de app.css).
   function afficherMessage(texte, type = '') {
     message.textContent = texte;
     message.className = `message ${type}`.trim();
   }
+
+  // Géocode le texte saisi pour `cible` et remplit le champ avec l'id de
+  // l'intersection trouvée (GET /api/geocode-node).
+  async function rechercherAdresse(cible) {
+    const champTexte = formulaire.querySelector(`.recherche input[data-cible="${cible}"]`);
+    const bouton = formulaire.querySelector(`.recherche button[data-cible="${cible}"]`);
+    const texte = champTexte.value.trim();
+    if (!texte) {
+      afficherMessage('Saisissez une adresse à rechercher.', 'warning');
+      return;
+    }
+    bouton.disabled = true;
+    afficherMessage('Recherche de l\'adresse...');
+    try {
+      const node = await appelerApi(`${API}/geocode-node?${new URLSearchParams({ adresse: texte })}`);
+      formulaire.elements[cible].value = node.id;
+      afficherMessage(`Adresse trouvée : intersection ${node.id}.`, 'success');
+    } catch (e) {
+      afficherMessage(`Erreur : ${e.message}`, 'error');
+    } finally {
+      bouton.disabled = boutonAjouter.disabled;
+    }
+  }
+
+  boutonsRecherche.forEach(bouton =>
+    bouton.addEventListener('click', () => rechercherAdresse(bouton.dataset.cible)));
+  // Entrée dans un champ de recherche : lance la recherche au lieu d'envoyer le formulaire.
+  formulaire.querySelectorAll('.recherche input').forEach(champ =>
+    champ.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      rechercherAdresse(champ.dataset.cible);
+    }));
 
   formulaire.addEventListener('submit', async (event) => {
     event.preventDefault();
@@ -102,15 +154,17 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
     }
   });
 
-  // Pas de demande chargée = rien à quoi ajouter : bouton désactivé.
+  // Pas de demande chargée = rien à quoi ajouter : boutons désactivés.
   boutonAjouter.disabled = true;
+  boutonsRecherche.forEach(b => { b.disabled = true; });
   afficherMessage('Chargez des livraisons pour pouvoir en ajouter.');
 
   // À appeler quand la demande change (nouvelle carte, nouvelles livraisons,
-  // import) : active ou non le bouton et efface l'ancien message.
+  // import) : active ou non les boutons et efface l'ancien message.
   return {
     activer(actif) {
       boutonAjouter.disabled = !actif;
+      boutonsRecherche.forEach(b => { b.disabled = !actif; });
       afficherMessage(actif ? '' : 'Chargez des livraisons pour pouvoir en ajouter.');
     }
   };

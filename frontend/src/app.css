@@ -256,3 +256,8 @@ button, select, input { font: inherit; }
 .duree input { flex: 1; min-width: 0; }
 .duree span { font-weight: 500; color: #475569; }
 .duree span:not(:last-child) { margin-right: 6px; }
+
+/* Recherche d'adresse texte (géocodage), sous chaque adresse : champ + loupe. */
+.recherche { display: flex; gap: 4px; }
+.recherche input { flex: 1; min-width: 0; width: auto; }
+.recherche .bouton-secondaire { flex: none; width: 36px; padding: 0; justify-content: center; }

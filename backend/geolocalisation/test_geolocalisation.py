@@ -1,10 +1,11 @@
-"""Tests de findClosestCorner."""
+"""Tests de findClosestCorner (le géocodage est testé via l'API, dans
+tests/test_api.py)."""
 
 import os
 
 import pytest
 
-from closestCorner.findClosestCorner import findClosestCorner
+from geolocalisation.geolocalisation import findClosestCorner
 from routeGraph.routeGraph import Node, RouteGraph
 
 RESSOURCES = os.path.join(os.path.dirname(__file__), "..", "..", "ressources")

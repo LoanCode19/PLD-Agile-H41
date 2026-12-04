@@ -6,6 +6,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 import api
+from geolocalisation import geolocalisation
 
 RESSOURCES = Path(__file__).resolve().parent.parent.parent / "ressources"
 PETIT_PLAN = RESSOURCES / "petitPlan.xml"
@@ -370,7 +371,7 @@ class TestGeocode:
                 }
             ])
 
-        monkeypatch.setattr(api.requests, "get", fake_get)
+        monkeypatch.setattr(geolocalisation.requests, "get", fake_get)
         reponse = client.get("/api/geocode", params={"adresse": "  Lyon  "})
         assert reponse.status_code == 200
         assert reponse.json() == {
@@ -389,7 +390,7 @@ class TestGeocode:
 
     def test_geocode_sans_carte_chargee_fonctionne(self, client, monkeypatch):
         monkeypatch.setattr(
-            api.requests,
+            geolocalisation.requests,
             "get",
             lambda *a, **kw: self._mock_reponse([{"lat": "45.75", "lon": "4.85"}]),
         )
@@ -405,7 +406,7 @@ class TestGeocode:
 
     def test_geocode_adresse_non_trouvee(self, client, monkeypatch):
         monkeypatch.setattr(
-            api.requests, "get", lambda *a, **kw: self._mock_reponse([])
+            geolocalisation.requests, "get", lambda *a, **kw: self._mock_reponse([])
         )
         corps = erreur(
             client.get("/api/geocode", params={"adresse": "adresse introuvable"}),
@@ -418,16 +419,16 @@ class TestGeocode:
         def ne_doit_pas_appeler(*a, **kw):
             raise AssertionError("Nominatim ne doit pas être appelé")
 
-        monkeypatch.setattr(api.requests, "get", ne_doit_pas_appeler)
+        monkeypatch.setattr(geolocalisation.requests, "get", ne_doit_pas_appeler)
         erreur(client.get("/api/geocode"), 422, "REQUETE_INVALIDE")
         erreur(client.get("/api/geocode", params={"adresse": ""}), 422, "REQUETE_INVALIDE")
         erreur(client.get("/api/geocode", params={"adresse": "   "}), 422, "REQUETE_INVALIDE")
 
     def test_geocode_timeout_osm(self, client, monkeypatch):
         def timeout(*a, **kw):
-            raise api.requests.exceptions.Timeout("timeout")
+            raise geolocalisation.requests.exceptions.Timeout("timeout")
 
-        monkeypatch.setattr(api.requests, "get", timeout)
+        monkeypatch.setattr(geolocalisation.requests, "get", timeout)
         erreur(
             client.get("/api/geocode", params={"adresse": "Lyon"}),
             503,
@@ -436,10 +437,10 @@ class TestGeocode:
 
     def test_geocode_erreur_http_osm(self, client, monkeypatch):
         monkeypatch.setattr(
-            api.requests,
+            geolocalisation.requests,
             "get",
             lambda *a, **kw: self._mock_reponse(
-                [], status_error=api.requests.exceptions.HTTPError("429 Too Many Requests")
+                [], status_error=geolocalisation.requests.exceptions.HTTPError("429 Too Many Requests")
             ),
         )
         erreur(
@@ -457,7 +458,7 @@ class TestGeocode:
             ValueError("JSON invalide"),
         ):
             monkeypatch.setattr(
-                api.requests, "get", lambda *a, p=payload, **kw: self._mock_reponse(p)
+                geolocalisation.requests, "get", lambda *a, p=payload, **kw: self._mock_reponse(p)
             )
             erreur(
                 client.get("/api/geocode", params={"adresse": "Lyon"}),
@@ -467,7 +468,7 @@ class TestGeocode:
 
     def test_geocode_importance_null(self, client, monkeypatch):
         monkeypatch.setattr(
-            api.requests,
+            geolocalisation.requests,
             "get",
             lambda *a, **kw: self._mock_reponse(
                 [{"lat": "45.764", "lon": "4.835", "display_name": None, "type": None, "importance": None}]
@@ -482,4 +483,35 @@ class TestGeocode:
             "type": "unknown",
             "importance": 0.0,
         }
+
+    def test_geocode_node_renvoie_l_intersection_la_plus_proche(self, client_avec_carte, monkeypatch):
+        cible = next(iter(api.planification.carte.nodes.values()))
+        monkeypatch.setattr(
+            geolocalisation.requests,
+            "get",
+            lambda *a, **kw: self._mock_reponse(
+                [{"lat": str(cible.latitude + 1e-6), "lon": str(cible.longitude - 1e-6)}]
+            ),
+        )
+        reponse = client_avec_carte.get("/api/geocode-node", params={"adresse": "Lyon"})
+        assert reponse.status_code == 200
+        assert reponse.json() == {
+            "id": cible.id, "latitude": cible.latitude, "longitude": cible.longitude}
+
+    def test_geocode_node_sans_carte(self, client, monkeypatch):
+        monkeypatch.setattr(
+            geolocalisation.requests, "get",
+            lambda *a, **kw: self._mock_reponse([{"lat": "45.75", "lon": "4.85"}]),
+        )
+        erreur(client.get("/api/geocode-node", params={"adresse": "Lyon"}), 409, "CARTE_NON_CHARGEE")
+
+    def test_geocode_node_adresse_non_trouvee(self, client_avec_carte, monkeypatch):
+        monkeypatch.setattr(
+            geolocalisation.requests, "get", lambda *a, **kw: self._mock_reponse([])
+        )
+        erreur(
+            client_avec_carte.get("/api/geocode-node", params={"adresse": "introuvable"}),
+            400,
+            "ADRESSE_NON_TROUVEE",
+        )
 

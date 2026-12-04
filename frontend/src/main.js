@@ -408,6 +408,17 @@ const ajout = setupAjoutLivraison(
     boutonTournees.disabled = false;
     boutonSauvegarderPlanification.disabled = false;
 
+    // Redessine la carte avec la nouvelle livraison (en gris, non assignée).
+    // displayTournees vide la couche : les tournées déjà calculées sont
+    // redessinées telles quelles. Sans tournée calculée (ex. juste après un
+    // import), on garde l'affichage « tous les points en gris ».
+    const coursiers = await appelerApi(`${API}/tournee`);
+    const aDesTournees = coursiers.some(c => c.tournee?.chemin?.length > 0);
+    displayTournees(coursiers, tourneeLayer, zoneTournees);
+    displayPointsNonAssignes(
+      await appelerApi(`${API}/${aDesTournees ? 'points-non-assignes' : 'points-livraisons'}`),
+      tourneeLayer, zoneTournees);
+
     // Les tournées affichées ne contiennent pas la nouvelle livraison.
     afficherStatut(
       'Livraison ajoutée. Choisissez un coursier, puis calculez les tournées.', 'ok');

@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 import logging
 import os
 import shutil
@@ -6,26 +5,24 @@ import tempfile
 from pathlib import Path
 from typing import Annotated
 
-import requests
 from coursier.coursier import Coursier
 from erreurs import (
     AdressesInconnues,
-    AdresseNonTrouvee,
     CarteNonChargee,
-    LivraisonIncoherente,
     ErreurMetier,
+    LivraisonIncoherente,
     LivraisonsInconnues,
     LivraisonsNonChargees,
-    ServiceGeocodeIndisponible,
 )
 from fastapi import FastAPI, File, Query, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
+from geolocalisation.geolocalisation import PointGeocode, geocoder, node_de_adresse
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
 from pydantic import StringConstraints
-from routeGraph.routeGraph import RouteGraph
+from routeGraph.routeGraph import Node, RouteGraph
 from sauvegarde import sauvegarde
 from starlette.exceptions import HTTPException as StarletteHTTPException
 from tournee.tournee import Passage
@@ -142,73 +139,25 @@ def demande_chargee(p: Planification):
 # --- Routes ----------------------------------------------------------------------
 
 
-@dataclass(frozen=True)
-class PointGeocode:
-    """Point géographique renvoyé par le géocodage d'une adresse."""
-
-    latitude: float
-    longitude: float
-    nom_complet: str
-    type: str
-    importance: float
+AdresseTexte = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1),
+    Query(description="Adresse à géocoder"),
+]
 
 
 @app.get("/api/geocode", response_model=PointGeocode)
-def geocode(
-    adresse: Annotated[
-        str,
-        StringConstraints(strip_whitespace=True, min_length=1),
-        Query(description="Adresse à géocoder"),
-    ],
-):
-    """Géocode une adresse en utilisant l'API Nominatim d'OpenStreetMap.
+def geocode(adresse: AdresseTexte):
+    """Coordonnées d'une adresse, via Nominatim (OpenStreetMap)."""
+    return geocoder(adresse)
 
-    Retourne les coordonnées (latitude, longitude) et d'autres informations
-    utiles sur le lieu trouvé.
 
-    Exemple: /api/geocode?adresse=10%20rue%20de%20Rivoli%20Paris
-    """
-    headers = {"User-Agent": "PLD-Agile-H41/1.0 (application de livraison)"}
-    try:
-        response = requests.get(
-            "https://nominatim.openstreetmap.org/search",
-            params={
-                "q": adresse,
-                "format": "json",
-                "limit": 1,
-            },
-            headers=headers,
-            timeout=10,
-        )
-        response.raise_for_status()
-        resultats = response.json()
-    except (requests.exceptions.RequestException, ValueError) as e:
-        logger.warning("Erreur lors de l'appel à Nominatim: %s", e)
-        raise ServiceGeocodeIndisponible() from e
-
-    if not isinstance(resultats, list):
-        logger.warning("Réponse Nominatim inattendue: %r", resultats)
-        raise ServiceGeocodeIndisponible()
-
-    if not resultats:
-        raise AdresseNonTrouvee(adresse)
-
-    resultat = resultats[0]
-    try:
-        latitude = float(resultat["lat"])
-        longitude = float(resultat["lon"])
-        importance = float(resultat.get("importance") or 0)
-    except (KeyError, TypeError, ValueError) as e:
-        logger.warning("Résultat Nominatim invalide %r: %s", resultat, e)
-        raise ServiceGeocodeIndisponible() from e
-
-    return PointGeocode(
-        latitude=latitude,
-        longitude=longitude,
-        nom_complet=str(resultat.get("display_name") or adresse),
-        type=str(resultat.get("type") or "unknown"),
-        importance=importance,
-    )
+@app.get("/api/geocode-node", response_model=Node)
+def geocode_node(adresse: AdresseTexte):
+    """Intersection de la carte chargée la plus proche d'une adresse texte
+    (ex. pour l'afficher sur la carte, puis l'utiliser comme adresse
+    d'enlèvement ou de livraison dans addNewDelivery)."""
+    return node_de_adresse(adresse, planification_avec_carte().carte.nodes)
 
 
 @app.post("/api/upload-carte")

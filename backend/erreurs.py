@@ -163,6 +163,26 @@ class AdresseNonTrouvee(ErreurMetier):
         )
 
 
+class AdresseHorsCarte(ErreurMetier):
+    """L'adresse existe mais aucune intersection de la carte n'est assez
+    proche (l'adresse est probablement en dehors de la carte chargée)."""
+
+    code = "ADRESSE_HORS_CARTE"
+    status = 400
+
+    def __init__(self, adresse: str, distance_m: float, distance_max_m: float):
+        super().__init__(
+            f"L'adresse '{adresse}' est à {distance_m:.0f} m de l'intersection "
+            f"la plus proche (maximum {distance_max_m:.0f} m) : "
+            "elle est probablement hors de la carte",
+            details={
+                "adresse": adresse,
+                "distance": round(distance_m),
+                "distanceMax": distance_max_m,
+            },
+        )
+
+
 class ServiceGeocodeIndisponible(ErreurMetier):
     """Le service de géocodage (OpenStreetMap) est indisponible."""
 

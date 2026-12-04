@@ -136,6 +136,7 @@ Le dossier `ressources/` ne contient **pas de code** : seulement des fichiers de
 | `GET`   | `/api/exporterPlanification` | Fichier de sauvegarde à télécharger : carte, demande, coursiers et leurs livraisons (sans les tournées) | - | `200` + fichier XML (`Content-Disposition: attachment; filename="planification.xml"`), `409` si pas de carte / livraisons |
 | `POST`  | `/api/importerPlanification` | Remplace tout par la planification du fichier (pas besoin de carte chargée avant). Les tournées valent `null` : relancer le calcul | `file` (XML sauvegarde) | `200` + `{"intersections": n, "troncons": m, "livraisons": l, "coursiers": c}`, `400` si fichier invalide (la planification actuelle est gardée) |
 | `GET`   | `/api/geocode?adresse=...`   | Géocode une adresse via OpenStreetMap (Nominatim) en un point `(latitude, longitude)` | - | `200` + `PointGeocode`, `400` si adresse non trouvée, `422` si paramètre absent/vide, `503` si service OSM indisponible |
+| `GET`   | `/api/geocode-node?adresse=...` | Intersection de la carte chargée la plus proche d'une adresse (géocodée via Nominatim) | - | `200` + `{id, latitude, longitude}`, `409` si pas de carte, `400` si adresse non trouvée, `422` si paramètre absent/vide, `503` si service OSM indisponible |
 
 Les deux `upload-*` et `importerPlanification` reçoivent le fichier en `multipart/form-data` (champ `file`), pas en JSON. Les fichiers uploadés ne sont pas enregistrés sur le disque.
 
