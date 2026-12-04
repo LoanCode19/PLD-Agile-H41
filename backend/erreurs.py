@@ -146,3 +146,30 @@ class TourneeImpossible(ErreurMetier):
 
     code = "TOURNEE_IMPOSSIBLE"
     status = 422  # Unprocessable : donnees comprises mais non traitables
+
+
+# --- Géocodage ---------------------------------------------------------------
+
+class AdresseNonTrouvee(ErreurMetier):
+    """L'adresse demandée ne peut pas être trouvée via OpenStreetMap."""
+
+    code = "ADRESSE_NON_TROUVEE"
+    status = 400
+
+    def __init__(self, adresse: str):
+        super().__init__(
+            f"L'adresse '{adresse}' n'a pas pu être trouvée sur OpenStreetMap",
+            details={"adresse": adresse},
+        )
+
+
+class ServiceGeocodeIndisponible(ErreurMetier):
+    """Le service de géocodage (OpenStreetMap) est indisponible."""
+
+    code = "SERVICE_GEOCODE_INDISPONIBLE"
+    status = 503
+
+    def __init__(self):
+        super().__init__(
+            "Le service de géocodage est temporairement indisponible"
+        )
