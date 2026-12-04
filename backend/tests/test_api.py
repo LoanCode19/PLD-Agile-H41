@@ -339,3 +339,147 @@ class TestFormatDesErreurs:
 
     def test_route_inconnue(self, client):
         erreur(client.get("/api/nexiste-pas"), 404, "HTTP_404")
+
+
+class TestGeocode:
+    def _mock_reponse(self, payload, status_error=None):
+        class ReponseFactice:
+            def raise_for_status(self):
+                if status_error is not None:
+                    raise status_error
+
+            def json(self):
+                if isinstance(payload, Exception):
+                    raise payload
+                return payload
+
+        return ReponseFactice()
+
+    def test_geocode_adresse_valide(self, client, monkeypatch):
+        appels = []
+
+        def fake_get(url, params=None, headers=None, timeout=None):
+            appels.append((url, params, headers, timeout))
+            return self._mock_reponse([
+                {
+                    "lat": "45.764043",
+                    "lon": "4.835659",
+                    "display_name": "Lyon, Rhône, France",
+                    "type": "city",
+                    "importance": 0.85,
+                }
+            ])
+
+        monkeypatch.setattr(api.requests, "get", fake_get)
+        reponse = client.get("/api/geocode", params={"adresse": "  Lyon  "})
+        assert reponse.status_code == 200
+        assert reponse.json() == {
+            "latitude": 45.764043,
+            "longitude": 4.835659,
+            "nom_complet": "Lyon, Rhône, France",
+            "type": "city",
+            "importance": 0.85,
+        }
+        assert len(appels) == 1
+        url, params, headers, timeout = appels[0]
+        assert url == "https://nominatim.openstreetmap.org/search"
+        assert params == {"q": "Lyon", "format": "json", "limit": 1}
+        assert "User-Agent" in headers and headers["User-Agent"]
+        assert timeout == 10
+
+    def test_geocode_sans_carte_chargee_fonctionne(self, client, monkeypatch):
+        monkeypatch.setattr(
+            api.requests,
+            "get",
+            lambda *a, **kw: self._mock_reponse([{"lat": "45.75", "lon": "4.85"}]),
+        )
+        reponse = client.get("/api/geocode", params={"adresse": "Place Bellecour"})
+        assert reponse.status_code == 200
+        assert reponse.json() == {
+            "latitude": 45.75,
+            "longitude": 4.85,
+            "nom_complet": "Place Bellecour",
+            "type": "unknown",
+            "importance": 0.0,
+        }
+
+    def test_geocode_adresse_non_trouvee(self, client, monkeypatch):
+        monkeypatch.setattr(
+            api.requests, "get", lambda *a, **kw: self._mock_reponse([])
+        )
+        corps = erreur(
+            client.get("/api/geocode", params={"adresse": "adresse introuvable"}),
+            400,
+            "ADRESSE_NON_TROUVEE",
+        )
+        assert corps["details"] == {"adresse": "adresse introuvable"}
+
+    def test_geocode_parametre_manquant_ou_vide(self, client, monkeypatch):
+        def ne_doit_pas_appeler(*a, **kw):
+            raise AssertionError("Nominatim ne doit pas être appelé")
+
+        monkeypatch.setattr(api.requests, "get", ne_doit_pas_appeler)
+        erreur(client.get("/api/geocode"), 422, "REQUETE_INVALIDE")
+        erreur(client.get("/api/geocode", params={"adresse": ""}), 422, "REQUETE_INVALIDE")
+        erreur(client.get("/api/geocode", params={"adresse": "   "}), 422, "REQUETE_INVALIDE")
+
+    def test_geocode_timeout_osm(self, client, monkeypatch):
+        def timeout(*a, **kw):
+            raise api.requests.exceptions.Timeout("timeout")
+
+        monkeypatch.setattr(api.requests, "get", timeout)
+        erreur(
+            client.get("/api/geocode", params={"adresse": "Lyon"}),
+            503,
+            "SERVICE_GEOCODE_INDISPONIBLE",
+        )
+
+    def test_geocode_erreur_http_osm(self, client, monkeypatch):
+        monkeypatch.setattr(
+            api.requests,
+            "get",
+            lambda *a, **kw: self._mock_reponse(
+                [], status_error=api.requests.exceptions.HTTPError("429 Too Many Requests")
+            ),
+        )
+        erreur(
+            client.get("/api/geocode", params={"adresse": "Lyon"}),
+            503,
+            "SERVICE_GEOCODE_INDISPONIBLE",
+        )
+
+    def test_geocode_reponse_inattendue_sans_500(self, client, monkeypatch):
+        # Nominatim peut renvoyer {"error": ...} ou des champs None/manquants
+        for payload in (
+            {"error": "Unable to geocode"},
+            [{"lat": "45.75"}],
+            [{"lat": "pas_un_float", "lon": "4.85"}],
+            ValueError("JSON invalide"),
+        ):
+            monkeypatch.setattr(
+                api.requests, "get", lambda *a, p=payload, **kw: self._mock_reponse(p)
+            )
+            erreur(
+                client.get("/api/geocode", params={"adresse": "Lyon"}),
+                503,
+                "SERVICE_GEOCODE_INDISPONIBLE",
+            )
+
+    def test_geocode_importance_null(self, client, monkeypatch):
+        monkeypatch.setattr(
+            api.requests,
+            "get",
+            lambda *a, **kw: self._mock_reponse(
+                [{"lat": "45.764", "lon": "4.835", "display_name": None, "type": None, "importance": None}]
+            ),
+        )
+        reponse = client.get("/api/geocode", params={"adresse": "Lyon"})
+        assert reponse.status_code == 200
+        assert reponse.json() == {
+            "latitude": 45.764,
+            "longitude": 4.835,
+            "nom_complet": "Lyon",
+            "type": "unknown",
+            "importance": 0.0,
+        }
+
