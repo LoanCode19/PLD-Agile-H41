@@ -1,38 +1,35 @@
-<mxfile host="Electron" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36" version="29.6.6">
+<mxfile host="app.diagrams.net" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/29.6.6 Chrome/144.0.7559.236 Electron/40.8.4 Safari/537.36">
   <diagram id="uml" name="Diagramme de classes">
-    <mxGraphModel dx="923" dy="1193" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="760" dy="862" grid="0" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="0" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="API" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;api&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/api.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="495" width="470" x="40" y="40" as="geometry" />
+          <mxGeometry height="548" width="470" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="API_a" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ app : FastAPI {CORS : localhost / 127.0.0.1, tout port}&lt;br&gt;+ current_coursier_id : int = 1 {prochain id de coursier, jamais remis à 1}" vertex="1">
-          <mxGeometry height="36" width="470" y="54" as="geometry" />
+        <mxCell id="API_a" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ app : FastAPI {CORS : localhost / 127.0.0.1, tout port}&lt;br&gt;+ current_coursier_id : int = 1 {prochain id ; ajusté à l’import}" vertex="1">
+          <mxGeometry height="40" width="470" y="54" as="geometry" />
         </mxCell>
         <mxCell id="API_l" parent="API" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="470" y="90" as="geometry" />
+          <mxGeometry height="8" width="470" y="94" as="geometry" />
         </mxCell>
-        <mxCell id="API_o" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ upload_carte(file : UploadFile) : dict {POST /api/upload-carte : nouvelle Planification ; renvoie nb d&amp;#x27;intersections et de tronçons}&lt;br&gt;+ upload_livraisons(file : UploadFile) : DemandeLivraisons {POST /api/upload-livraisons}&lt;br&gt;+ get_route_graph() : RouteGraph {GET /api/route-graph}&lt;br&gt;+ add_coursier(coursiers : list[Coursier]) : list[Coursier] {POST /api/add-coursiers : ids attribués par le backend}&lt;br&gt;+ get_coursiers() : list[Coursier] {GET /api/coursiers}&lt;br&gt;+ getCoursierById(id : int) : Coursier {GET /api/coursiers/{id}}&lt;br&gt;+ assignLivraisonsToCoursier(id : int, livraisons : list[int]) : Coursier {POST /api/coursiers/{id}/assignLivraisons : remplace ses livraisons et calcule sa tournée ; coursier inchangé en cas d&amp;#x27;erreur}&lt;br&gt;+ get_tournee() : list[Coursier] {GET /api/tournee : coursiers avec leur tournée}&lt;br&gt;+ deleteAllLivraisons() {DELETE /api/deleteAllLivraisonsForCoursiers}&lt;br&gt;+ reponse_erreur(status : int, code : str, message : str, details : dict | None) : JSONResponse {{&amp;quot;erreur&amp;quot; : {code, message, details}}}&lt;br&gt;+ gerer_erreur_metier(request, e : ErreurMetier) {exception handler : e.status + e.code}&lt;br&gt;+ gerer_requete_invalide(request, e) {exception handler : 422 REQUETE_INVALIDE}&lt;br&gt;+ gerer_http(request, e) {exception handler : HTTP_404, HTTP_405…}&lt;br&gt;+ intercepter_bugs(request, call_next) {middleware : exception imprévue → 500 ERREUR_INTERNE}&lt;br&gt;+ lire_upload(file : UploadFile, charger) {fichier temporaire → charger(chemin)}&lt;br&gt;+ charger_carte(chemin : Path) : RouteGraph&lt;br&gt;+ planification_avec_carte() : Planification {lève CarteNonChargee}&lt;br&gt;+ demande_chargee(p : Planification) : DemandeLivraisons {lève LivraisonsNonChargees}" vertex="1">
-          <mxGeometry height="322" width="470" y="98" as="geometry" />
+        <mxCell id="API_o" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ upload_carte(file : UploadFile) : dict {POST /api/upload-carte : nouvelle Planification ; renvoie nb d&amp;#x27;intersections et de tronçons}&lt;br&gt;+ upload_livraisons(file : UploadFile) : DemandeLivraisons {POST /api/upload-livraisons}&lt;br&gt;+ get_route_graph() : RouteGraph {GET /api/route-graph}&lt;br&gt;+ add_coursier(coursiers : list[Coursier]) : list[Coursier] {POST /api/add-coursiers : ids attribués par le backend}&lt;br&gt;+ get_coursiers() : list[Coursier] {GET /api/coursiers}&lt;br&gt;+ getCoursierById(id : int) : Coursier {GET /api/coursiers/{id}}&lt;br&gt;+ assignLivraisonsToCoursier(id : int, livraisons : list[int]) : Coursier {POST /api/coursiers/{id}/assignLivraisons : remplace ses livraisons et calcule sa tournée ; coursier inchangé en cas d&amp;#x27;erreur}&lt;br&gt;+ get_tournee() : list[Coursier] {GET /api/tournee : coursiers avec leur tournée}&lt;br&gt;+ deleteAllLivraisons() {DELETE /api/deleteAllLivraisonsForCoursiers}&lt;br&gt;+ get_demande() : DemandeLivraisons {GET /api/demande}&lt;br&gt;+ get_points_non_assignes() : list[Passage] {GET /api/points-non-assignes}&lt;br&gt;+ addNewDelivery(adresse_enlevement : int, adresse_livraison : int, duree_enlevement : int, duree_livraison : int) : DemandeLivraisons {POST /api/addNewDelivery ; durées ≥ 0 ; adresses connues, distinctes et hors entrepôt ; id max + 1 ; non assignée}&lt;br&gt;+ exporter_planification() : Response {GET /api/exporterPlanification ; téléchargement XML}&lt;br&gt;+ importer_planification(file : UploadFile) : dict {POST /api/importerPlanification ; remplace la planification, met à jour le compteur des coursiers}&lt;br&gt;+ reponse_erreur(status : int, code : str, message : str, details : dict | None) : JSONResponse {{&amp;quot;erreur&amp;quot; : {code, message, details}}}&lt;br&gt;+ gerer_erreur_metier(request, e : ErreurMetier) {exception handler : e.status + e.code}&lt;br&gt;+ gerer_requete_invalide(request, e) {exception handler : 422 REQUETE_INVALIDE}&lt;br&gt;+ gerer_http(request, e) {exception handler : HTTP_404, HTTP_405…}&lt;br&gt;+ intercepter_bugs(request, call_next) {middleware : exception imprévue → 500 ERREUR_INTERNE}&lt;br&gt;+ lire_upload(file : UploadFile, charger) {fichier temporaire → charger(chemin)}&lt;br&gt;+ charger_carte(chemin : Path) : RouteGraph&lt;br&gt;+ planification_avec_carte() : Planification {lève CarteNonChargee}&lt;br&gt;+ demande_chargee(p : Planification) : DemandeLivraisons {lève LivraisonsNonChargees}" vertex="1">
+          <mxGeometry height="446" width="470" y="102" as="geometry" />
         </mxCell>
-        <mxCell id="API_op" parent="API" style="text;strokeColor=none;fillColor=#dae8fc;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ post_livraison(adresse_enlevement, adresse_livraison, duree_enlevement, duree_livraison, coursier_id) : Livraison {nouvelle demande saisie à la main}&lt;br&gt;+ delete_livraison(livraison_id : int) {demande rejetée}&lt;br&gt;+ post_sauvegarde() {sauvegarde des tournées}&lt;br&gt;+ post_restauration(fichier) {restauration des tournées}" vertex="1">
-          <mxGeometry height="75" width="470" y="420" as="geometry" />
+        <mxCell id="SAUV" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;sauvegarde&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/sauvegarde/sauvegarde.py}&lt;/i&gt;" vertex="1">
+          <mxGeometry height="212" width="470" x="40" y="658" as="geometry" />
         </mxCell>
-        <mxCell id="SAUV" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;sauvegarde_tournees&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/sauvegarde/sauvegarde_tournees.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="125" width="470" x="40" y="605" as="geometry" />
-        </mxCell>
-        <mxCell id="SAUV_a" parent="SAUV" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="" vertex="1">
-          <mxGeometry height="14" width="470" y="54" as="geometry" />
+        <mxCell id="SAUV_a" parent="SAUV" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ RACINE : str = &amp;quot;planification&amp;quot;" vertex="1">
+          <mxGeometry height="26" width="470" y="54" as="geometry" />
         </mxCell>
         <mxCell id="SAUV_l" parent="SAUV" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="470" y="68" as="geometry" />
+          <mxGeometry height="8" width="470" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="SAUV_o" parent="SAUV" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ sauvegarder(planification : Planification, chemin : str) {fichier JSON : coursiers, livraisons, tournées}&lt;br&gt;+ restaurer(chemin : str, carte : RouteGraph) : Planification {erreur si fichier invalide}" vertex="1">
-          <mxGeometry height="49" width="470" y="76" as="geometry" />
+        <mxCell id="SAUV_o" parent="SAUV" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ exporter(p : Planification) : bytes {XML : carte, demande, coursiers et assignations ; sans tournées}&lt;br&gt;+ importer(contenu : bytes) : Planification {réutilise les parseurs ; vérifie les adresses ; tournées à None ; lève FichierSauvegardeInvalide ou AdressesInconnues}&lt;br&gt;- _heure(secondes : int) : str&lt;br&gt;- _enfant(parent : Element, tag : str) : Element&lt;br&gt;- _attribut(element : Element, nom : str, contexte : str) : str&lt;br&gt;- _entier(element : Element, nom : str, contexte : str) : int&lt;br&gt;- _lire_coursiers(element : Element | None, p : Planification)" vertex="1">
+          <mxGeometry height="124" width="470" y="88" as="geometry" />
         </mxCell>
-        <mxCell id="PLANIF" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Planification&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/planification/planification.py ; créée au chargement de la carte, gardée en mémoire par api}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="225" width="450" x="590" y="40" as="geometry" />
+        <mxCell id="PLANIF" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Planification&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/planification/planification.py ; chargée ou importée, gardée en mémoire par api}&lt;/i&gt;" vertex="1">
+          <mxGeometry height="200" width="450" x="590" y="40" as="geometry" />
         </mxCell>
         <mxCell id="PLANIF_a" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="" vertex="1">
           <mxGeometry height="14" width="450" y="40" as="geometry" />
@@ -40,11 +37,8 @@
         <mxCell id="PLANIF_l" parent="PLANIF" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
           <mxGeometry height="8" width="450" y="54" as="geometry" />
         </mxCell>
-        <mxCell id="PLANIF_o" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ Planification(carte : RouteGraph) {aucun coursier, aucune demande}&lt;br&gt;+ coursier(id : int) : Coursier {lève CoursierInconnu}&lt;br&gt;+ charger_demandes(fichier : str | Path) : DemandeLivraisons {efface d&amp;#x27;abord les livraisons et tournées des coursiers ; vérifie que les adresses sont sur la carte ; lève FichierLivraisonsInvalide, AdressesInconnues (demande alors None)}&lt;br&gt;+ calculer_tournee(id : int) : Tournee {ShortestPathFinder(carte, demande, coursier.livraisons) ; lève CoursierInconnu, LivraisonsNonChargees, AucuneLivraisonAssignee, TourneeImpossible}" vertex="1">
-          <mxGeometry height="114" width="450" y="62" as="geometry" />
-        </mxCell>
-        <mxCell id="PLANIF_op" parent="PLANIF" style="text;strokeColor=none;fillColor=#dae8fc;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ ajouter_livraison(adresse_enlevement : int, adresse_livraison : int, duree_enlevement : int, duree_livraison : int, coursier_id : int) : Livraison&lt;br&gt;+ rejeter_livraison(livraison_id : int) {retire la demande}" vertex="1">
-          <mxGeometry height="49" width="450" y="176" as="geometry" />
+        <mxCell id="PLANIF_o" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ Planification(carte : RouteGraph) {aucun coursier, aucune demande}&lt;br&gt;+ coursier(id : int) : Coursier {lève CoursierInconnu}&lt;br&gt;+ charger_demandes(fichier : str | Path) : DemandeLivraisons {efface les anciennes assignations et tournées ; vérifie les adresses ; demande à None si échec}&lt;br&gt;+ verifier_adresses(demande : DemandeLivraisons) {lève AdressesInconnues}&lt;br&gt;+ calculer_tournee(id : int) : Tournee {ShortestPathFinder(carte, demande, coursier.livraisons) ; lève CoursierInconnu, LivraisonsNonChargees, AucuneLivraisonAssignee, TourneeImpossible}&lt;br&gt;+ points_non_assignes() : list[Passage] {enlèvements et livraisons sans coursier, avec coordonnées, sans horaires ; lève LivraisonsNonChargees}" vertex="1">
+          <mxGeometry height="138" width="450" y="62" as="geometry" />
         </mxCell>
         <mxCell id="COURSIER" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Coursier&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/coursier/coursier.py ; dataclass non frozen}&lt;/i&gt;" vertex="1">
           <mxGeometry height="89" width="450" x="590" y="355" as="geometry" />
@@ -53,49 +47,49 @@
           <mxGeometry height="49" width="450" y="40" as="geometry" />
         </mxCell>
         <mxCell id="PARSEUR" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;parseur_livraisons&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/livraisons/parseur_livraisons.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="160" width="420" x="1150" y="40" as="geometry" />
+          <mxGeometry height="198" width="420" x="1150" y="40" as="geometry" />
         </mxCell>
         <mxCell id="PARSEUR_a" parent="PARSEUR" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ RACINE_ATTENDEUE : str = &amp;quot;demandeDeLivraisons&amp;quot;" vertex="1">
-          <mxGeometry height="23" width="420" y="54" as="geometry" />
+          <mxGeometry height="26" width="420" y="54" as="geometry" />
         </mxCell>
         <mxCell id="PARSEUR_l" parent="PARSEUR" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="420" y="77" as="geometry" />
+          <mxGeometry height="8" width="420" y="80" as="geometry" />
         </mxCell>
-        <mxCell id="PARSEUR_o" parent="PARSEUR" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ charger_livraisons(chemin : str | Path) : DemandeLivraisons {livraisons numérotées à partir de 1 ; lève FichierLivraisonsInvalide}&lt;br&gt;- _attribut(element : Element, nom : str, contexte : str) : str&lt;br&gt;- _entier(valeur : str, nom : str, contexte : str) : int&lt;br&gt;- _heure_en_secondes(valeur : str, contexte : str) : int {HH:MM ou HH:MM:SS}" vertex="1">
-          <mxGeometry height="75" width="420" y="85" as="geometry" />
+        <mxCell id="PARSEUR_o" parent="PARSEUR" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ charger_livraisons(chemin : str | Path) : DemandeLivraisons {livraisons numérotées à partir de 1 ; lève FichierLivraisonsInvalide}&lt;br&gt;- _attribut(element : Element, nom : str, contexte : str) : str&lt;br&gt;- _entier(valeur : str, nom : str, contexte : str) : int&lt;br&gt;- _heure_en_secondes(valeur : str, contexte : str) : int {HH:MM ou HH:MM:SS}&lt;br&gt;+ lire_demande(racine : Element) : DemandeLivraisons {lit un élément XML déjà chargé ; lève FichierLivraisonsInvalide}" vertex="1">
+          <mxGeometry height="110" width="420" y="88" as="geometry" />
         </mxCell>
         <mxCell id="DEMANDE" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;DemandeLivraisons&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="76" width="420" x="1150" y="270.0" as="geometry" />
+          <mxGeometry height="76" width="420" x="1150" y="308" as="geometry" />
         </mxCell>
         <mxCell id="DEMANDE_a" parent="DEMANDE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ adresse_entrepot : int {id d&amp;#x27;un Node}&lt;br&gt;+ heure_depart : int {s depuis minuit}" vertex="1">
           <mxGeometry height="36" width="420" y="40" as="geometry" />
         </mxCell>
         <mxCell id="LIVRAISON" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Livraison&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="115" width="420" x="1150" y="416.0" as="geometry" />
+          <mxGeometry height="115" width="420" x="1150" y="454" as="geometry" />
         </mxCell>
         <mxCell id="LIVRAISON_a" parent="LIVRAISON" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ id : int {numéro unique, attribué à la création}&lt;br&gt;+ adresse_enlevement : int {id d&amp;#x27;un Node}&lt;br&gt;+ adresse_livraison : int {id d&amp;#x27;un Node}&lt;br&gt;+ duree_enlevement : int {s}&lt;br&gt;+ duree_livraison : int {s}" vertex="1">
           <mxGeometry height="75" width="420" y="40" as="geometry" />
         </mxCell>
         <mxCell id="ARRET" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Passage&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen ; module backend/tournee/tournee.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="172" width="420" x="1150" y="611.0" as="geometry" />
+          <mxGeometry height="184" width="420" x="1150" y="649" as="geometry" />
         </mxCell>
-        <mxCell id="ARRET_a" parent="ARRET" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ adresse : int {id du Node traversé}&lt;br&gt;+ latitude : float&lt;br&gt;+ longitude : float {copiées du Node, pour le tracé}&lt;br&gt;+ type : TypeArret&lt;br&gt;+ heure_arrivee : float | None = None {s depuis minuit ; None si simple passage}&lt;br&gt;+ heure_depart : float | None = None {= arrivée + durée d&amp;#x27;enlèvement / de livraison}" vertex="1">
-          <mxGeometry height="101" width="420" y="40" as="geometry" />
+        <mxCell id="ARRET_a" parent="ARRET" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ adresse : int {id du Node traversé}&lt;br&gt;+ latitude : float&lt;br&gt;+ longitude : float {copiées du Node, pour le tracé}&lt;br&gt;+ type : TypeArret&lt;br&gt;+ heure_arrivee : float | None = None {s depuis minuit ; None si simple passage ou point non assigné}&lt;br&gt;+ heure_depart : float | None = None {= arrivée + durée d&amp;#x27;enlèvement / de livraison}" vertex="1">
+          <mxGeometry height="110" width="420" y="40" as="geometry" />
         </mxCell>
         <mxCell id="ARRET_l" parent="ARRET" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="420" y="141" as="geometry" />
+          <mxGeometry height="8" width="420" y="150" as="geometry" />
         </mxCell>
         <mxCell id="ARRET_o" parent="ARRET" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ est_arret : bool {propriété : type ≠ PASSAGE}" vertex="1">
-          <mxGeometry height="23" width="420" y="149" as="geometry" />
+          <mxGeometry height="26" width="420" y="158" as="geometry" />
         </mxCell>
         <mxCell id="TYPE" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«enumeration»&lt;/i&gt;&lt;br&gt;&lt;b&gt;TypeArret&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{StrEnum}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="116" width="220" x="820" y="621.0" as="geometry" />
+          <mxGeometry height="116" width="220" x="820" y="659" as="geometry" />
         </mxCell>
         <mxCell id="TYPE_a" parent="TYPE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="ENTREPOT = &amp;quot;entrepot&amp;quot;&lt;br&gt;ENLEVEMENT = &amp;quot;enlevement&amp;quot;&lt;br&gt;LIVRAISON = &amp;quot;livraison&amp;quot;&lt;br&gt;PASSAGE = &amp;quot;passage&amp;quot; {simple passage}" vertex="1">
           <mxGeometry height="62" width="220" y="54" as="geometry" />
         </mxCell>
         <mxCell id="TOURNEE" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Tournee&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/tournee/tournee.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="120" width="420" x="1150" y="863.0" as="geometry" />
+          <mxGeometry height="120" width="420" x="1150" y="913" as="geometry" />
         </mxCell>
         <mxCell id="TOURNEE_a" parent="TOURNEE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ depasse_heure_max : bool {retour après HEURE_MAX_RETOUR (13h00) ; la tournée est quand même calculée}" vertex="1">
           <mxGeometry height="36" width="420" y="40" as="geometry" />
@@ -119,31 +113,31 @@
           <mxGeometry height="244" width="500" y="123" as="geometry" />
         </mxCell>
         <mxCell id="CONST" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;shortestPathFinder&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/shortestPath/shortestPathFinder.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="103" width="500" x="1690" y="467.0" as="geometry" />
+          <mxGeometry height="103" width="500" x="1690" y="467" as="geometry" />
         </mxCell>
         <mxCell id="CONST_a" parent="CONST" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ VITESSE_LIVREUR : float = 15 / 3.6 {m/s}&lt;br&gt;+ HEURE_MAX_RETOUR : int = 13 * 3600 {s depuis minuit}&lt;br&gt;+ Etat = tuple[int, int] {alias de type : (masque des arrêts visités, dernier arrêt)}" vertex="1">
           <mxGeometry height="49" width="500" y="54" as="geometry" />
         </mxCell>
         <mxCell id="RG" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;RouteGraph&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/routeGraph/routeGraph.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="198" width="400" x="2290" y="40" as="geometry" />
+          <mxGeometry height="240" width="400" x="2290" y="40" as="geometry" />
         </mxCell>
         <mxCell id="RG_a" parent="RG" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ nodes : dict[int, Node]&lt;br&gt;+ adjacency : dict[int, list[Edge]] {tronçons sortants}&lt;br&gt;+ node_count : int {propriété}&lt;br&gt;+ edge_count : int {propriété}" vertex="1">
-          <mxGeometry height="62" width="400" y="40" as="geometry" />
+          <mxGeometry height="68" width="400" y="40" as="geometry" />
         </mxCell>
         <mxCell id="RG_l" parent="RG" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="400" y="102" as="geometry" />
+          <mxGeometry height="8" width="400" y="108" as="geometry" />
         </mxCell>
-        <mxCell id="RG_o" parent="RG" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ add_node(node_id : int, latitude : float, longitude : float)&lt;br&gt;+ add_edge(origin : int, destination : int, length : float, street_name : str = &amp;quot;&amp;quot;) {KeyError si nœud inconnu}&lt;br&gt;+ __contains__(node_id : int) : bool&lt;br&gt;+ get_connections(node_id : int) : list[Edge]&lt;br&gt;+ construct_from_xml(xml_file : str) {lève FichierCarteInvalide}" vertex="1">
-          <mxGeometry height="88" width="400" y="110" as="geometry" />
+        <mxCell id="RG_o" parent="RG" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ add_node(node_id : int, latitude : float, longitude : float)&lt;br&gt;+ add_edge(origin : int, destination : int, length : float, street_name : str = &amp;quot;&amp;quot;) {KeyError si nœud inconnu}&lt;br&gt;+ __contains__(node_id : int) : bool&lt;br&gt;+ get_connections(node_id : int) : list[Edge]&lt;br&gt;+ construct_from_xml(xml_file : str) {lève FichierCarteInvalide}&lt;br&gt;+ construct_from_element(root : Element) {lit un réseau XML déjà chargé ; lève FichierCarteInvalide}" vertex="1">
+          <mxGeometry height="124" width="400" y="116" as="geometry" />
         </mxCell>
         <mxCell id="NODE" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Node&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen, slots}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="89" width="180" x="2290" y="318.0" as="geometry" />
+          <mxGeometry height="89" width="180" x="2290" y="360" as="geometry" />
         </mxCell>
         <mxCell id="NODE_a" parent="NODE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ id : int&lt;br&gt;+ latitude : float&lt;br&gt;+ longitude : float" vertex="1">
           <mxGeometry height="49" width="180" y="40" as="geometry" />
         </mxCell>
         <mxCell id="EDGE" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Edge&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen, slots}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="102" width="180" x="2510" y="318.0" as="geometry" />
+          <mxGeometry height="102" width="180" x="2510" y="360" as="geometry" />
         </mxCell>
         <mxCell id="EDGE_a" parent="EDGE" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ origin : int&lt;br&gt;+ destination : int&lt;br&gt;+ length : float {m}&lt;br&gt;+ street_name : str = &amp;quot;&amp;quot;" vertex="1">
           <mxGeometry height="62" width="180" y="40" as="geometry" />
@@ -161,25 +155,25 @@
             <mxPoint y="10" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e2" edge="1" parent="1" source="API" target="SAUV" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#1f5fa8;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e2" edge="1" parent="1" source="API" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="SAUV" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e2_t0" connectable="0" parent="e2" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«use»" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e3" edge="1" parent="1" source="SAUV" target="PLANIF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;strokeColor=#1f5fa8;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.92;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e3" edge="1" parent="1" source="SAUV" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.92;entryDx=0;entryDy=0;" target="PLANIF" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="550" y="667.5" />
-              <mxPoint x="550" y="247.0" />
+              <mxPoint x="550" y="764" />
+              <mxPoint x="550" y="224" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e3_t0" connectable="0" parent="e3" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="sérialise / recrée" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e4" edge="1" parent="1" source="PLANIF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=0.6;exitY=0;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="RG" value="">
@@ -187,7 +181,7 @@
             <Array as="points">
               <mxPoint x="860" y="-40" />
               <mxPoint x="2740" y="-40" />
-              <mxPoint x="2740" y="287" />
+              <mxPoint x="2740" y="160" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -222,105 +216,105 @@
             <mxPoint y="-8" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e7" edge="1" parent="1" source="PLANIF" target="COURSIER" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e7" edge="1" parent="1" source="PLANIF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.3;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" target="COURSIER" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e7_t0" connectable="0" parent="e7" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="coursiers" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="30" y="0" as="offset" />
+            <mxPoint x="30" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e7_t1" connectable="0" parent="e7" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..* {dict par id}" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.75">
-            <mxPoint x="48" y="0" as="offset" />
+          <mxGeometry relative="1" x="0.75" as="geometry">
+            <mxPoint x="48" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e8" edge="1" parent="1" source="COURSIER" target="LIVRAISON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e8" edge="1" parent="1" source="COURSIER" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="LIVRAISON" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1095" y="399.5" />
-              <mxPoint x="1095" y="456.0" />
+              <mxPoint x="1095" y="511.5" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e8_t0" connectable="0" parent="e8" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="livraisons" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="-0.75">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="-0.75" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e8_t1" connectable="0" parent="e8" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..* {assignées}" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.85">
+          <mxGeometry relative="1" x="0.85" as="geometry">
             <mxPoint x="-10" y="-12" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e24" edge="1" parent="1" source="PLANIF" target="DEMANDE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e24" edge="1" parent="1" source="PLANIF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=1;exitY=0.85;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="DEMANDE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e24_t0" connectable="0" parent="e24" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="demande" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="-0.8">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="-0.8" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e24_t1" connectable="0" parent="e24" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..1 {None tant que non chargée}" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.75">
+          <mxGeometry relative="1" x="0.75" as="geometry">
             <mxPoint x="-20" y="-12" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e9" edge="1" parent="1" source="COURSIER" target="TOURNEE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e9" edge="1" parent="1" source="COURSIER" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.15;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="TOURNEE" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="657.5" y="923.0" />
+              <mxPoint x="657.5" y="973" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e9_t0" connectable="0" parent="e9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="tournee" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.5">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="0.5" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e9_t1" connectable="0" parent="e9" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..1 {None tant que non calculée}" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.85">
-            <mxPoint x="0" y="-12" as="offset" />
+          <mxGeometry relative="1" x="0.85" as="geometry">
+            <mxPoint y="-12" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e10" edge="1" parent="1" source="TOURNEE" target="ARRET" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e10" edge="1" parent="1" source="TOURNEE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="ARRET" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e10_t0" connectable="0" parent="e10" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="chemin {ordonné, entrepôt → entrepôt}" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e10_t1" connectable="0" parent="e10" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="2..*" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.75">
-            <mxPoint x="20" y="0" as="offset" />
+          <mxGeometry relative="1" x="0.75" as="geometry">
+            <mxPoint x="20" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e11" edge="1" parent="1" source="ARRET" target="LIVRAISON" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e11" edge="1" parent="1" source="ARRET" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=0.5;exitY=0;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="LIVRAISON" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e11_t0" connectable="0" parent="e11" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="livraison" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e11_t1" connectable="0" parent="e11" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..1 {None pour l&amp;#x27;entrepôt ou un passage}" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.7">
-            <mxPoint x="0" y="0" as="offset" />
+          <mxGeometry relative="1" x="0.7" as="geometry">
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e12" edge="1" parent="1" source="ARRET" target="TYPE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e12" edge="1" parent="1" source="ARRET" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.3;exitDx=0;exitDy=0;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" target="TYPE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e12_t0" connectable="0" parent="e12" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="type" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-8" as="offset" />
+            <mxPoint y="-8" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e15" edge="1" parent="1" source="DEMANDE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="LIVRAISON" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e15_t0" connectable="0" parent="e15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="livraisons {ordre du fichier}" vertex="1">
+        <mxCell id="e15_t0" connectable="0" parent="e15" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="livraisons {ordre du fichier puis ajouts}" vertex="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint x="76" as="offset" />
           </mxGeometry>
@@ -330,17 +324,17 @@
             <mxPoint x="-16" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e16" edge="1" parent="1" source="SPF" target="DEMANDE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=0;exitY=0.78;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e16" edge="1" parent="1" source="SPF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=0;exitY=0.78;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="DEMANDE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e16_t0" connectable="0" parent="e16" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="demande_livraisons" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="-0.1">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="-0.1" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e16_t1" connectable="0" parent="e16" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="1" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.85">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="0.85" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e17" edge="1" parent="1" source="SPF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;exitX=1;exitY=0.6164222873900292;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="RG" value="">
@@ -356,70 +350,70 @@
             <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e18" edge="1" parent="1" source="SPF" target="CONST" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e18" edge="1" parent="1" source="SPF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="CONST" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e18_t0" connectable="0" parent="e18" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«use»" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e19" edge="1" parent="1" source="SPF" target="TOURNEE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.97;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e19" edge="1" parent="1" source="SPF" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.97;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="TOURNEE" value="">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
               <mxPoint x="1660" y="395.99" />
-              <mxPoint x="1660" y="923.0" />
+              <mxPoint x="1660" y="973" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e19_t0" connectable="0" parent="e19" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«create»" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.75">
-            <mxPoint x="0" y="-10" as="offset" />
+          <mxGeometry relative="1" x="0.75" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e21" edge="1" parent="1" source="RG" target="NODE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.225;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e21" edge="1" parent="1" source="RG" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.225;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="NODE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e21_t0" connectable="0" parent="e21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="nodes" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e21_t1" connectable="0" parent="e21" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..*" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.7">
-            <mxPoint x="14" y="0" as="offset" />
+          <mxGeometry relative="1" x="0.7" as="geometry">
+            <mxPoint x="14" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e22" edge="1" parent="1" source="RG" target="EDGE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.775;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e22" edge="1" parent="1" source="RG" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;startArrow=diamondThin;startFill=1;startSize=12;endArrow=open;endFill=0;exitX=0.775;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="EDGE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e22_t0" connectable="0" parent="e22" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="adjacency" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
         <mxCell id="e22_t1" connectable="0" parent="e22" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="0..*" vertex="1">
-          <mxGeometry relative="1" as="geometry" x="0.7">
-            <mxPoint x="14" y="0" as="offset" />
+          <mxGeometry relative="1" x="0.7" as="geometry">
+            <mxPoint x="14" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="e23" edge="1" parent="1" source="EDGE" target="NODE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e23" edge="1" parent="1" source="EDGE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" target="NODE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e23_t0" connectable="0" parent="e23" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«id»" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="-8" as="offset" />
+            <mxPoint y="-8" as="offset" />
           </mxGeometry>
         </mxCell>
-        <mxCell id="LEGENDE" parent="1" vertex="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" value="&lt;b&gt;Légende&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;background-color:#d5e8d4&quot;&gt;&amp;nbsp;vert&amp;nbsp;&lt;/span&gt; implémenté&lt;br&gt;&lt;span style=&quot;background-color:#dae8fc&quot;&gt;&amp;nbsp;bleu&amp;nbsp;&lt;/span&gt; prévu, pas encore implémenté (classe ou membre)&lt;br&gt;&lt;font color=&quot;#1f5fa8&quot;&gt;flèche bleue&lt;/font&gt; : dépendance prévue">
-          <mxGeometry x="40" y="790.0" width="300" height="76" as="geometry" />
+        <mxCell id="LEGENDE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" value="&lt;b&gt;Légende&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;background-color:#d5e8d4&quot;&gt;&amp;nbsp;vert&amp;nbsp;&lt;/span&gt; implémenté&lt;br&gt;Les associations portent les attributs de liaison." vertex="1">
+          <mxGeometry height="90" width="400" x="40" y="930" as="geometry" />
         </mxCell>
-        <mxCell id="e13" edge="1" parent="1" source="PARSEUR" target="DEMANDE" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" value="">
+        <mxCell id="e13" edge="1" parent="1" source="PARSEUR" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="DEMANDE" value="">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="e13_t0" connectable="0" parent="e13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«create»" vertex="1">
           <mxGeometry relative="1" as="geometry">
-            <mxPoint x="0" y="0" as="offset" />
+            <mxPoint as="offset" />
           </mxGeometry>
         </mxCell>
       </root>
