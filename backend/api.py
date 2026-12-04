@@ -183,6 +183,13 @@ async def get_points_non_assignes():
     return planification_avec_carte().points_non_assignes()
 
 
+@app.get("/api/points-livraisons", response_model=list[Passage])
+async def get_points_livraisons():
+    """Enlèvements et livraisons de toute la demande, assignés ou non (ex.
+    après un import, pour tout afficher en gris avant le calcul)."""
+    return planification_avec_carte().points_livraisons()
+
+
 @app.post("/api/add-coursiers", response_model=list[Coursier])
 async def add_coursier(coursiers: list[Coursier]):
     """Ajoute les coursiers à ceux qui existent déjà. Les ids continuent
@@ -208,6 +215,17 @@ def getCoursierById(id: int):
     return planification_avec_carte().coursier(id)  # CoursierInconnu -> 404
 
 
+def livraisons_par_ids(demande, ids: list[int]) -> list[Livraison]:
+    """Livraisons de la demande correspondant aux ids (doublons retirés, ordre
+    gardé). Lève LivraisonsInconnues si un id n'existe pas."""
+    par_id = {l.id: l for l in demande.livraisons}
+    inconnues = [i for i in ids if i not in par_id]
+    if inconnues:
+        raise LivraisonsInconnues(inconnues)
+    # dict.fromkeys : retire les doublons en gardant l'ordre.
+    return [par_id[i] for i in dict.fromkeys(ids)]
+
+
 @app.post("/api/coursiers/{id}/assignLivraisons", response_model=Coursier)
 def assignLivraisonsToCoursier(id: int, livraisons: list[int]):
     """Assigne les livraisons (par leurs ids, ex. [1, 3]) au coursier et
@@ -222,14 +240,10 @@ def assignLivraisonsToCoursier(id: int, livraisons: list[int]):
     demande = demande_chargee(p)
 
     # On vérifie tous les ids avant de toucher au coursier.
-    par_id = {l.id: l for l in demande.livraisons}
-    inconnues = [i for i in livraisons if i not in par_id]
-    if inconnues:
-        raise LivraisonsInconnues(inconnues)
+    nouvelles = livraisons_par_ids(demande, livraisons)
 
     anciennes, ancienne_tournee = coursier.livraisons, coursier.tournee
-    # dict.fromkeys : retire les doublons en gardant l'ordre.
-    coursier.livraisons = [par_id[i] for i in dict.fromkeys(livraisons)]
+    coursier.livraisons = nouvelles
 
     if not coursier.livraisons:
         coursier.tournee = None
@@ -242,6 +256,23 @@ def assignLivraisonsToCoursier(id: int, livraisons: list[int]):
         # jusqu'aux gestionnaires d'erreurs.
         coursier.livraisons, coursier.tournee = anciennes, ancienne_tournee
         raise
+    return coursier
+
+
+@app.post("/api/coursiers/{id}/assignLivraisonsSansTournee", response_model=Coursier)
+def assignLivraisonsSansTournee(id: int, livraisons: list[int]):
+    """Comme assignLivraisons, mais sans calculer la tournée (ex. avant un
+    export, où seules les assignations comptent).
+
+    La liste remplace les livraisons qu'il avait avant. Sa tournée est remise
+    à null, puisqu'elle ne correspond plus forcément à ses livraisons. En cas
+    d'erreur, le coursier n'est pas modifié.
+    """
+    p = planification_avec_carte()
+    coursier = p.coursier(id)
+    demande = demande_chargee(p)
+    coursier.livraisons = livraisons_par_ids(demande, livraisons)
+    coursier.tournee = None
     return coursier
 
 
