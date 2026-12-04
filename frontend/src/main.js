@@ -12,109 +12,7 @@ import { setupAjoutLivraison } from './ajoutLivraison.js';
 const svg = (taille, traces, epaisseur = 2) =>
   `<svg width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
   `stroke-width="${epaisseur}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${traces}</svg>`;
-const ICONE_LOGO = svg(20, '<circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h7"/>');
-const ICONE_CHEVRON = svg(16, '<path d="m9 18 6-6-6-6"/>');
 const ICONE_CHECK = svg(13, '<path d="M20 6 9 17l-5-5"/>', 3);
-const ICONE_CALCUL = svg(16, '<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>', 2.2);
-const ICONE_COLIS = svg(22, '<path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/>', 1.9);
-const ICONE_LIVREURS = svg(22, '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/>', 1.9);
-const ICONE_FERMER = svg(18, '<path d="M15 18 9 12l6-6"/>');
-// Import : flèche qui entre dans le bac ; export : flèche qui en sort.
-const ICONE_IMPORT = svg(16, '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="m7 11 5 5 5-5"/><path d="M12 4v12"/>');
-const ICONE_EXPORT = svg(16, '<path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/><path d="m7 9 5-5 5 5"/><path d="M12 4v12"/>');
-
-document.querySelector('#app').innerHTML = `
-  <div class="app">
-    <header class="topbar">
-      <div class="marque">
-        <div class="marque-logo">${ICONE_LOGO}</div>
-        <div class="marque-nom">Tournées Lyon</div>
-      </div>
-
-      <nav class="etapes" aria-label="Étapes">
-        <div class="etape" id="etape-carte">
-          <span class="etape-pastille">1</span>
-          <div class="etape-texte">
-            <span class="etape-libelle">1 · Carte</span>
-            <span class="etape-fichier" id="nom-carte">Aucun fichier</span>
-          </div>
-          <label class="etape-bouton"><span id="libelle-carte">Choisir</span>
-            <input type="file" id="fileInputCarte" accept=".xml" />
-          </label>
-        </div>
-        <span class="etape-sep">${ICONE_CHEVRON}</span>
-        <div class="etape" id="etape-livraisons">
-          <span class="etape-pastille">2</span>
-          <div class="etape-texte">
-            <span class="etape-libelle">2 · Livraisons</span>
-            <span class="etape-fichier" id="nom-livraisons">Aucun fichier</span>
-          </div>
-          <label class="etape-bouton"><span id="libelle-livraisons">Choisir</span>
-            <input type="file" id="fileInputLivraison" accept=".xml" />
-          </label>
-        </div>
-        <span class="etape-sep">${ICONE_CHEVRON}</span>
-        <button id="bouton-tournees" class="bouton-calcul" type="button" disabled>
-          ${ICONE_CALCUL} 3 · Calculer les tournées
-        </button>
-      </nav>
-
-      <div class="statut" id="zone-statut" role="status">
-        <span class="statut-point"></span>
-        <p id="statut">Commencez par uploader une carte.</p>
-      </div>
-
-      <div class="actions-fichier" role="group" aria-label="Planification">
-        <label class="bouton-secondaire" title="Importer une planification (.xml)">
-          ${ICONE_IMPORT}<span>Importer</span>
-          <input type="file" id="importer-planification" accept=".xml" />
-        </label>
-        <button type="button" class="bouton-secondaire" id="sauvegarder-planification" title="Exporter la planification (.xml)">
-          ${ICONE_EXPORT}<span>Exporter</span>
-        </button>
-      </div>
-    </header>
-
-    <div class="corps">
-      <nav class="rail" aria-label="Panneaux">
-        <button type="button" class="rail-onglet" data-onglet="livraisons" aria-pressed="false" aria-controls="tiroir">
-          ${ICONE_COLIS}<span class="rail-libelle">Livraisons</span>
-          <span class="rail-badge" id="badge-livraisons"></span>
-        </button>
-        <button type="button" class="rail-onglet" data-onglet="livreurs" aria-pressed="false" aria-controls="tiroir">
-          ${ICONE_LIVREURS}<span class="rail-libelle">Livreurs</span>
-          <span class="rail-badge" id="badge-livreurs"></span>
-        </button>
-      </nav>
-
-      <main class="zone-carte">
-        <div id="map"></div>
-        <div id="zone-tournees" class="zone-tournees"></div>
-        <div id="indicateur-chargement" role="status" hidden>
-          <span class="spinner" aria-hidden="true">${'<i></i>'.repeat(12)}</span>
-          Calcul en cours, veuillez patienter...
-        </div>
-
-        <aside id="tiroir" class="tiroir" hidden>
-          <div class="tiroir-entete">
-            <h2 id="tiroir-titre"></h2>
-            <button type="button" class="bouton-icone" id="fermer-tiroir" aria-label="Fermer le panneau">${ICONE_FERMER}</button>
-          </div>
-          <section class="tiroir-panneau" data-panneau="livraisons">
-            <div id="livraisons"><p class="vide">Aucune livraison chargée.</p></div>
-            <details class="ajout-livraison">
-              <summary>Ajouter une livraison</summary>
-              <div id="ajout-livraison"></div>
-            </details>
-          </section>
-          <section class="tiroir-panneau" data-panneau="livreurs" hidden>
-            <div id="livreurs" class="tiroir-panneau"></div>
-          </section>
-        </aside>
-      </main>
-    </div>
-  </div>
-`;
 
 const fileInputCarte = document.getElementById('fileInputCarte');
 const fileInputLivraison = document.getElementById('fileInputLivraison');
@@ -352,27 +250,21 @@ fileInputLivraison.addEventListener('change', async () => {
   }
   boutonTournees.disabled = false;
   ouvrirOnglet('livraisons');
-  afficherStatut(
-    'Livraisons chargées. Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
+  // Premier calcul automatique : affiche les livraisons sur la carte.
+  await calculerTournees({ auto: true });
 });
 
-// 3. Calcul : on envoie les choix des listes déroulantes au backend
-// (on vide toutes les assignations, puis on assigne coursier par coursier),
-// puis on affiche les tournées qu'il a calculées et, en gris, les livraisons
-// sans coursier. Sans aucune assignation, on passe quand même par le vidage
-// (le backend peut garder des assignations d'un calcul précédent) : on ne
-// voit alors que les points gris.
-boutonTournees.addEventListener('click', async () => {
+// 3. Calcul : appelé par le bouton, et automatiquement après le chargement
+// des livraisons (auto = true) pour afficher les points sur la carte.
+async function calculerTournees({ auto = false } = {}) {
   const assignations = lireAssignations(zoneLivraisons);
 
   boutonTournees.disabled = true;
   afficherStatut('Calcul des tournées en cours...', 'attente');
-  // Affiche l'indicateur seulement si le calcul n'est pas fini au bout de 1s.
   const minuteurIndicateur = setTimeout(() => {
     indicateurChargement.hidden = false;
   }, DELAI_INDICATEUR_MS);
   try {
-    // Le vidage doit être terminé avant les assignations (await).
     await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
     for (const [idCoursier, idsLivraisons] of assignations) {
       await appelerApi(`${API}/coursiers/${idCoursier}/assignLivraisons`, {
@@ -383,25 +275,30 @@ boutonTournees.addEventListener('click', async () => {
     }
     displayTournees(await appelerApi(`${API}/tournee`), tourneeLayer, zoneTournees);
     displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
-    afficherStatut(assignations.size === 0
-      ? 'Aucune livraison assignée : seules les livraisons non assignées sont affichées.'
-      : 'Tournées calculées.', 'ok');
+
+    if (auto) {
+      afficherStatut(
+        'Livraisons chargées (points en gris sur la carte). ' +
+        'Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
+    } else {
+      afficherStatut(assignations.size === 0
+        ? 'Aucune livraison assignée : seules les livraisons non assignées sont affichées.'
+        : 'Tournées calculées.', 'ok');
+    }
     boutonTournees.disabled = false;
   } catch (e) {
-    // Une partie des assignations a pu être faite : on n'affiche rien de faux.
     effacerTournee();
     afficherErreur(e, zoneTournees);
     afficherStatut('Le calcul des tournées a échoué.', 'erreur');
-    // Le backend n'a plus de carte ou de livraisons : rien à recalculer tant
-    // qu'on ne les a pas (re)chargées.
     const plusDeDonnees = e.code === 'CARTE_NON_CHARGEE' || e.code === 'LIVRAISONS_NON_CHARGEES';
     boutonTournees.disabled = plusDeDonnees;
   } finally {
-    // Succès ou erreur : on annule le minuteur (si < 1s, rien ne s'affiche) et on cache l'indicateur.
     clearTimeout(minuteurIndicateur);
     indicateurChargement.hidden = true;
   }
-});
+}
+
+boutonTournees.addEventListener('click', () => calculerTournees());
 
 // 4. Import : remplace toute la planification (carte, demande, coursiers et
 // leurs livraisons). Le backend ne recalcule pas les tournées : on affiche
@@ -531,18 +428,20 @@ async function restaurerDepuisBackend() {
   boutonSauvegarderPlanification.disabled = false;
   ajout.activer(true);
 
-  // Tournées déjà calculées : on les redessine (avec les points non assignés),
-  // comme après un clic sur « Calculer ».
+  // On redessine toujours la carte : les tournées déjà calculées (s'il y en a)
+  // et, en gris, les livraisons non assignées.
   try {
     const coursiers = await appelerApi(`${API}/tournee`);
-    if (coursiers.some(c => c.tournee?.chemin?.length > 0)) {
-      displayTournees(coursiers, tourneeLayer, zoneTournees);
-      displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
-      afficherStatut('Planification du serveur rechargée, avec ses tournées.', 'ok');
-      return;
-    }
+    const aDesTournees = coursiers.some(c => c.tournee?.chemin?.length > 0);
+    displayTournees(coursiers, tourneeLayer, zoneTournees);
+    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    afficherStatut(aDesTournees
+      ? 'Planification du serveur rechargée, avec ses tournées.'
+      : 'Livraisons du serveur rechargées (points en gris sur la carte). ' +
+        'Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
+    return;
   } catch {
-    // Tournées illisibles : on garde au moins les livraisons affichées.
+    // Affichage carte impossible : on garde au moins les livraisons dans le panneau.
   }
   afficherStatut(
     'Livraisons du serveur rechargées. Choisissez un coursier pour chacune, puis calculez les tournées.', 'ok');
