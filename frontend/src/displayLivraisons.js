@@ -1,10 +1,13 @@
 import { GRIS, couleurCoursier } from './couleurs.js';
 
+// Heure à partir de secondes après minuit ; au-delà de 24h, indique le jour (J+n).
 export function formatTime(seconds) {
-  const hours = Math.floor(seconds / 3600);
+  const jours = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
 
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  const heure = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  return jours > 0 ? `${heure} (J+${jours})` : heure;
 }
 
 function formatDuration(seconds) {
