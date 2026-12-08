@@ -126,17 +126,22 @@ Le dossier `ressources/` ne contient **pas de code** : seulement des fichiers de
 | `GET`   | `/api/route-graph`           | Graphe de la carte chargée (intersections + tronçons)                       | -                | `200` + `RouteGraph`, `409` si pas de carte |
 | `GET`   | `/api/tournee`               | Tous les coursiers avec leur tournée (calculée à l'assignation, `null` si aucune livraison) | -  | `200` + `Coursier[]`, `409` si pas de carte / livraisons |
 | `GET`   | `/api/points-livraisons`     | Enlèvements et livraisons de toute la demande, assignés ou non (coordonnées, sans horaires) | - | `200` + `Passage[]`, `409` si pas de carte / livraisons |
+| `GET`   | `/api/points-non-assignes`   | Enlèvements et livraisons qu'aucun coursier n'a (affichés en gris)         | -                | `200` + `Passage[]`, `409` si pas de carte / livraisons |
+| `POST`  | `/api/addNewDelivery?adresse_enlevement=..&adresse_livraison=..&duree_enlevement=..&duree_livraison=..` | Ajoute une livraison à la demande chargée, assignée à personne (adresses = ids d'intersections, durées en secondes) | - (paramètres d'URL) | `200` + `DemandeLivraisons`, `400` adresse absente de la carte (`ADRESSES_INCONNUES`) ou adresses identiques / égales à l'entrepôt (`LIVRAISON_INCOHERENTE`), `409` si pas de carte / livraisons, `422` durée négative ou paramètre absent |
+| `DELETE`| `/api/livraisons/{id}`       | Supprime une livraison de la demande et des coursiers qui l'avaient (leur tournée repasse à `null`) | - | `200` + `DemandeLivraisons`, `404` id inconnu, `409` si pas de carte / livraisons |
 | `POST`  | `/api/add-coursiers`         | Ajoute des coursiers (le backend attribue les ids)                          | JSON `[{prenom, nom}]` | `200` + `Coursier[]`, `409` si pas de carte |
 | `GET`   | `/api/coursiers`             | Liste des coursiers                                                         | -                | `200` + `Coursier[]`, `409` si pas de carte |
 | `GET`   | `/api/coursiers/{id}`        | Un coursier                                                                 | -                | `200` + `Coursier`, `404` si id inconnu |
+| `DELETE`| `/api/coursiers/{id}`        | Supprime un coursier ; ses livraisons redeviennent non assignées            | -                | `200`, `404` si id inconnu, `409` si pas de carte |
 | `POST`  | `/api/coursiers/{id}/assignLivraisons` | Assigne des livraisons au coursier et calcule sa tournée          | JSON `[id, ...]` | `200` + `Coursier`, `404` coursier/livraison inconnu, `409` pas de livraisons, `422` tournée impossible |
 | `POST`  | `/api/coursiers/{id}/assignLivraisonsSansTournee` | Assigne des livraisons au coursier sans calculer sa tournée (remise à `null`) | JSON `[id, ...]` | `200` + `Coursier`, `404` coursier/livraison inconnu, `409` pas de livraisons |
+| `POST`  | `/api/automatic_assign`      | Garde les assignations faites à la main (`assignees`), puis répartit les livraisons restantes entre les `coursiers` donnés pour que le dernier rentre le plus tôt possible. Les tournées modifiées repassent à `null` (à recalculer) | JSON `{"coursiers": [{id, prenom, nom}], "assignees": {"<idCoursier>": [idLivraison, ...]}}` | `200` + `Coursier[]` (tous), `400` livraison donnée à deux coursiers (`LIVRAISON_EN_DOUBLE`) ou aucun coursier pour des livraisons libres (`AUCUN_COURSIER`), `404` coursier/livraison inconnu, `409` si pas de carte / livraisons, `422` arrêt inaccessible |
 | `DELETE`| `/api/deleteAllLivraisonsForCoursiers` | Retire les livraisons de tous les coursiers                       | -                | `200`, `409` si pas de carte |
 | `GET`   | `/api/demande`               | Demande de livraisons chargée                                               | -                | `200` + `DemandeLivraisons`, `409` si pas de carte / livraisons |
 | `GET`   | `/api/exporterPlanification` | Fichier de sauvegarde à télécharger : carte, demande, coursiers et leurs livraisons (sans les tournées) | - | `200` + fichier XML (`Content-Disposition: attachment; filename="planification.xml"`), `409` si pas de carte / livraisons |
 | `POST`  | `/api/importerPlanification` | Remplace tout par la planification du fichier (pas besoin de carte chargée avant). Les tournées valent `null` : relancer le calcul | `file` (XML sauvegarde) | `200` + `{"intersections": n, "troncons": m, "livraisons": l, "coursiers": c}`, `400` si fichier invalide (la planification actuelle est gardée) |
 | `GET`   | `/api/geocode?adresse=...`   | Géocode une adresse via OpenStreetMap (Nominatim) en un point `(latitude, longitude)` | - | `200` + `PointGeocode`, `400` si adresse non trouvée, `422` si paramètre absent/vide, `503` si service OSM indisponible |
-| `GET`   | `/api/geocode-node?adresse=...` | Intersection de la carte chargée la plus proche d'une adresse (géocodée via Nominatim) | - | `200` + `{id, latitude, longitude}`, `409` si pas de carte, `400` si adresse non trouvée, `422` si paramètre absent/vide, `503` si service OSM indisponible |
+| `GET`   | `/api/geocode-node?adresse=...` | Intersection de la carte chargée la plus proche d'une adresse (géocodée via Nominatim) | - | `200` + `{id, latitude, longitude}`, `409` si pas de carte, `400` si adresse non trouvée ou à plus de 200 m de toute intersection de la carte, `422` si paramètre absent/vide, `503` si service OSM indisponible |
 
 Les deux `upload-*` et `importerPlanification` reçoivent le fichier en `multipart/form-data` (champ `file`), pas en JSON. Les fichiers uploadés ne sont pas enregistrés sur le disque.
 
@@ -187,6 +192,12 @@ Toutes les erreurs de l'API ont le même format :
 | `400` | `LIVRAISONS_INVALIDES`    | Fichier de livraisons illisible ou mal formé              |
 | `400` | `SAUVEGARDE_INVALIDE`     | Fichier de sauvegarde mal formé (le message commence par « Carte : » ou « Demande : » si l'erreur est dans cette partie) |
 | `400` | `ADRESSES_INCONNUES`      | Adresse de la demande absente de la carte (`details.adresses`) |
+| `400` | `LIVRAISON_INCOHERENTE`   | Livraison ajoutée avec deux adresses identiques, ou à l'adresse de l'entrepôt |
+| `400` | `AUCUN_COURSIER`          | Assignation automatique sans coursier alors qu'il reste des livraisons libres |
+| `400` | `LIVRAISON_EN_DOUBLE`     | Assignation automatique : une livraison donnée à plusieurs coursiers |
+| `400` | `ADRESSE_NON_TROUVEE`     | Géocodage : adresse introuvable                           |
+| `400` | `ADRESSE_HORS_CARTE`      | Géocodage : adresse trop loin de toute intersection de la carte |
+| `503` | `SERVICE_GEOCODE_INDISPONIBLE` | Service de géocodage OpenStreetMap injoignable       |
 | `409` | `CARTE_NON_CHARGEE`       | Action qui demande une carte, avant tout upload de carte  |
 | `409` | `LIVRAISONS_NON_CHARGEES` | Calcul de tournée sans livraisons chargées                |
 | `409` | `AUCUNE_LIVRAISON_ASSIGNEE` | Calcul de tournée d'un coursier sans livraison (`details.coursier`) |

@@ -110,6 +110,18 @@ const tourneeLayer = L.layerGroup().addTo(map);
 function effacerTournee() {
   tourneeLayer.clearLayers();
   zoneTournees.replaceChildren();
+  zoneTournees.style.color = ''; // afficherErreur l'a peut-être mise en rouge
+}
+
+// Pendant un calcul, on bloque ce qui changerait les données en cours d'envoi
+// (nouveau fichier, suppression) : sinon les assignations envoyées porteraient
+// sur une demande ou des coursiers qui n'existent plus.
+const champsFichier = [fileInputCarte, fileInputLivraison, fileInputPlanification];
+function verrouillerPendantCalcul(verrou) {
+  champsFichier.forEach(champ => { champ.disabled = verrou; });
+  // Classe sur <body> plutôt que disabled : les listes peuvent être
+  // redessinées pendant le calcul (resynchronisation), avec de nouveaux boutons.
+  document.body.classList.toggle('calcul-en-cours', verrou);
 }
 
 // Envoie le fichier choisi dans `input` à l'API (champ "file").
@@ -500,6 +512,7 @@ async function envoyerAssignations({ calculer = true } = {}) {
 // des livraisons (auto = true) pour afficher les points sur la carte.
 async function calculerTournees({ auto = false } = {}) {
   boutonTournees.disabled = true;
+  verrouillerPendantCalcul(true);
   afficherStatut('Calcul des tournées en cours...', 'attente');
   const minuteurIndicateur = setTimeout(() => {
     indicateurChargement.hidden = false;
@@ -528,6 +541,7 @@ async function calculerTournees({ auto = false } = {}) {
   } finally {
     clearTimeout(minuteurIndicateur);
     indicateurChargement.hidden = true;
+    verrouillerPendantCalcul(false);
   }
 }
 

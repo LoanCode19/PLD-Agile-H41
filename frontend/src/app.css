@@ -100,6 +100,11 @@ button, select, input { font: inherit; }
 /* Le <input type=file> est caché : c'est son <label> qui sert de bouton. */
 .bouton-secondaire input { display: none; }
 .bouton-secondaire:focus-within { outline: 2px solid #93c5fd; }
+/* Champ fichier désactivé (pendant un calcul) : son <label> paraît inactif. */
+.etape-bouton:has(input:disabled),
+.bouton-secondaire:has(input:disabled) { opacity: .5; cursor: not-allowed; pointer-events: none; }
+/* Pendant un calcul, les corbeilles sont inactives (voir verrouillerPendantCalcul). */
+.calcul-en-cours .bouton-supprimer { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
 /* Deux lignes au plus : le texte complet reste dans le title. */
 #statut {
