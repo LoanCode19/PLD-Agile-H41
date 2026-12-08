@@ -151,10 +151,21 @@ class Planification:
         Raises:
             LivraisonsNonChargees: aucune demande chargée.
         """
+        return self._points(self.livraisons_non_assignees())
+
+    def livraisons_non_assignees(self) -> list[Livraison]:
+        """Livraisons de la demande qu'aucun coursier n'a, dans l'ordre de
+        la demande.
+
+        Raises:
+            LivraisonsNonChargees: aucune demande chargée.
+        """
         if self.demande is None:
             raise LivraisonsNonChargees()
+        # Une livraison ne connaît pas son coursier : on regarde donc les
+        # listes de tous les coursiers.
         assignees = {l.id for c in self.coursiers.values() for l in c.livraisons}
-        return self._points([l for l in self.demande.livraisons if l.id not in assignees])
+        return [l for l in self.demande.livraisons if l.id not in assignees]
 
     def _points(self, livraisons: list[Livraison]) -> list[Passage]:
         """Enlèvement puis livraison de chaque livraison, avec coordonnées."""
