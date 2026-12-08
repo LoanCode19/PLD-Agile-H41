@@ -125,16 +125,15 @@ class Planification:
         if doublons:
             raise LivraisonEnDouble(doublons)
 
-        deja_assignees = set(manuelles)
-        libres = [l for l in self.demande.livraisons if l.id not in deja_assignees]
-        if libres and not choisis:
-            raise AucunCoursier()
-
         # Calcul complet avant toute modification : en cas d'erreur, rien ne bouge.
         nouvelles = {
             id_c: [par_id[i] for i in assignees.get(id_c, [])]
             for id_c in self.coursiers
         }
+        libres = self.livraisons_non_assignees(nouvelles)
+        if libres and not choisis:
+            raise AucunCoursier()
+
         random.shuffle(libres)
         for livraison in libres:
             cible = min(choisis, key=lambda c: len(nouvelles[c.id]))
@@ -186,18 +185,23 @@ class Planification:
         """
         return self._points(self.livraisons_non_assignees())
 
-    def livraisons_non_assignees(self) -> list[Livraison]:
+    def livraisons_non_assignees(
+        self, par_coursier: dict[int, list[Livraison]] | None = None
+    ) -> list[Livraison]:
         """Livraisons de la demande qu'aucun coursier n'a, dans l'ordre de
-        la demande.
+        la demande. Par défaut, on regarde les livraisons actuelles des
+        coursiers ; par_coursier permet de regarder une répartition prévue.
 
         Raises:
             LivraisonsNonChargees: aucune demande chargée.
         """
         if self.demande is None:
             raise LivraisonsNonChargees()
-        # Une livraison ne connaît pas son coursier : on regarde donc les
-        # listes de tous les coursiers.
-        assignees = {l.id for c in self.coursiers.values() for l in c.livraisons}
+        if par_coursier is None:
+            # Une livraison ne connaît pas son coursier : on regarde donc les
+            # listes de tous les coursiers.
+            par_coursier = {i: c.livraisons for i, c in self.coursiers.items()}
+        assignees = {l.id for livraisons in par_coursier.values() for l in livraisons}
         return [l for l in self.demande.livraisons if l.id not in assignees]
 
     def _points(self, livraisons: list[Livraison]) -> list[Passage]:
