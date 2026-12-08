@@ -8,7 +8,7 @@ import { couleurCoursier } from './couleurs.js';
 // est relue depuis le backend (au démarrage, après un ajout ou une resynchronisation).
 // `onActualiser()` : appelé par le bouton « Actualiser la liste » (par défaut,
 // relit seulement les coursiers).
-export function setupLivreurs(zone, { onChange, onActualiser } = {}) {
+export function setupLivreurs(zone, { onChange, onActualiser, onDelete } = {}) {
   zone.innerHTML = `
     <ul id="livreur-table" class="livreur-liste defile"></ul>
     <div class="livreur-actualiser">
@@ -75,7 +75,18 @@ export function setupLivreurs(zone, { onChange, onActualiser } = {}) {
       id.textContent = `#${String(coursier.id).padStart(4, '0')}`;
       texte.append(name, id);
 
-      row.append(initiales, texte);
+      const supprimer = document.createElement('button');
+      supprimer.type = 'button';
+      supprimer.className = 'liv-supprimer';
+      supprimer.textContent = '×';
+      supprimer.title = `Supprimer le coursier ${nomComplet}`;
+      supprimer.setAttribute('aria-label', supprimer.title);
+
+      supprimer.addEventListener('click', () => {
+        onDelete(coursier.id);
+      });
+
+      row.append(initiales, texte, supprimer);
       livreurTable.appendChild(row);
     });
   }

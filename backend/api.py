@@ -251,6 +251,11 @@ def getCoursierById(id: int):
     """Retourne le coursier correspondant à l'id donné."""
     return planification_avec_carte().coursier(id)  # CoursierInconnu -> 404
 
+@app.delete("/api/coursiers/{id}")
+def supprimer_coursier(id: int):
+    """Supprime un coursier et libère ses livraisons."""
+    planification_avec_carte().supprimer_coursier(id)
+
 
 def livraisons_par_ids(demande, ids: list[int]) -> list[Livraison]:
     """Livraisons de la demande correspondant aux ids (doublons retirés, ordre
