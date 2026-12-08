@@ -184,6 +184,39 @@ class TestTournee:
         erreur(client_avec_carte.get("/api/points-livraisons"), 409, "LIVRAISONS_NON_CHARGEES")
 
 
+class TestLecture:
+    """Routes de lecture utilisées par le frontend pour l'affichage."""
+
+    def test_demande_chargee(self, client_avec_livraisons):
+        reponse = client_avec_livraisons.get("/api/demande")
+        assert reponse.status_code == 200
+        demande = reponse.json()
+        assert demande["adresse_entrepot"] == 342873658  # demandePetit1.xml
+        assert demande["heure_depart"] == 8 * 3600
+        assert [l["id"] for l in demande["livraisons"]] == [1]
+
+    def test_demande_sans_livraisons(self, client_avec_carte):
+        erreur(client_avec_carte.get("/api/demande"), 409, "LIVRAISONS_NON_CHARGEES")
+
+    def test_coursier_par_id(self, client_avec_carte):
+        ajouter_coursier(client_avec_carte)
+        reponse = client_avec_carte.get("/api/coursiers/1")
+        assert reponse.status_code == 200
+        assert (reponse.json()["prenom"], reponse.json()["nom"]) == ("Marie", "Dupont")
+
+    def test_retirer_toutes_les_livraisons_garde_la_demande(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        assert client.post("/api/coursiers/1/assignLivraisons", json=[1]).status_code == 200
+
+        assert client.delete("/api/deleteAllLivraisonsForCoursiers").status_code == 200
+
+        coursier = client.get("/api/coursiers/1").json()
+        assert coursier["livraisons"] == [] and coursier["tournee"] is None
+        # La demande n'est pas effacée : la livraison redevient non assignée.
+        assert len(client.get("/api/demande").json()["livraisons"]) == 1
+        assert len(client.get("/api/points-non-assignes").json()) == 2
+
+
 class TestAssignation:
     def test_coursier_inconnu(self, client_avec_livraisons):
         reponse = client_avec_livraisons.post("/api/coursiers/42/assignLivraisons", json=[1])
