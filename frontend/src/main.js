@@ -456,7 +456,16 @@ fileInputLivraison.addEventListener('change', async () => {
 async function envoyerAssignations({ calculer = true } = {}) {
   const assignations = lireAssignations(zoneLivraisons);
   const route = calculer ? 'assignLivraisons' : 'assignLivraisonsSansTournee';
-  await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
+  if (calculer) {
+    await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
+  } else {
+    // Sans calcul (export) : pas de remise à zéro globale, qui effacerait les
+    // tournées. On envoie une liste à chaque coursier (vide s'il n'a rien) ;
+    // le backend garde la tournée de ceux dont les livraisons n'ont pas changé.
+    for (const { id } of coursiersCourants) {
+      if (!assignations.has(id)) assignations.set(id, []);
+    }
+  }
   // Toutes les requêtes partent en même temps : chaque tournée est limitée
   // à ~10 s côté backend, donc l'attente totale reste d'environ 10 s quel
   // que soit le nombre de coursiers (au lieu de 10 s par coursier).

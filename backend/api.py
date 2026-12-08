@@ -306,15 +306,15 @@ def assignLivraisonsSansTournee(id: int, livraisons: list[int]):
     """Comme assignLivraisons, mais sans calculer la tournée (ex. avant un
     export, où seules les assignations comptent).
 
-    La liste remplace les livraisons qu'il avait avant. Sa tournée est remise
-    à null, puisqu'elle ne correspond plus forcément à ses livraisons. En cas
-    d'erreur, le coursier n'est pas modifié.
+    La liste remplace les livraisons qu'il avait avant. Si ce sont les mêmes
+    livraisons, sa tournée est gardée (sinon un export effacerait les tournées
+    calculées) ; sinon elle est remise à null. En cas d'erreur, le coursier
+    n'est pas modifié.
     """
     p = planification_avec_carte()
     coursier = p.coursier(id)
     demande = demande_chargee(p)
-    coursier.livraisons = livraisons_par_ids(demande, livraisons)
-    coursier.tournee = None
+    coursier.remplacer_livraisons(livraisons_par_ids(demande, livraisons))
     return coursier
 
 

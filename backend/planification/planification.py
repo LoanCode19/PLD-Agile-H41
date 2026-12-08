@@ -165,9 +165,7 @@ class Planification:
                 nouvelles[id_c] += ajouts
 
         for id_c, coursier in self.coursiers.items():
-            if [l.id for l in nouvelles[id_c]] != [l.id for l in coursier.livraisons]:
-                coursier.livraisons = nouvelles[id_c]
-                coursier.tournee = None
+            coursier.remplacer_livraisons(nouvelles[id_c])
 
     def _repartir_libres(
         self,
