@@ -8,7 +8,6 @@ import itertools
 import time
 
 import pytest
-
 from erreurs import TourneeImpossible
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from shortestPath.shortestPathFinder import ShortestPathFinder

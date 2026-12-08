@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response
 from geolocalisation.geolocalisation import PointGeocode, geocoder, node_de_adresse
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
-from pydantic import StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 from routeGraph.routeGraph import Node, RouteGraph
 from sauvegarde import sauvegarde
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -146,6 +146,17 @@ AdresseTexte = Annotated[
 ]
 
 
+class AssignationAutomatique(BaseModel):
+    """Corps de POST /api/automatic_assign.
+
+    coursiers : les coursiers du front (identifiés par leur id).
+    assignees : livraisons déjà assignées à la main, id de coursier -> ids de livraisons.
+    """
+
+    coursiers: list[Coursier]
+    assignees: dict[int, list[int]] = Field(default_factory=dict)
+
+
 @app.get("/api/geocode", response_model=PointGeocode)
 def geocode(adresse: AdresseTexte):
     """Coordonnées d'une adresse, via Nominatim (OpenStreetMap)."""
@@ -160,8 +171,10 @@ def geocode_node(adresse: AdresseTexte):
     return node_de_adresse(adresse, planification_avec_carte().carte.nodes)
 
 
+# Pas d'async : la lecture du XML bloque, et dans une route async elle
+# figerait tout le serveur. En def, FastAPI la lance dans un thread à part.
 @app.post("/api/upload-carte")
-async def upload_carte(file: UploadFile = File(...)):
+def upload_carte(file: UploadFile = File(...)):
     """Charge une nouvelle carte. Les livraisons et les coursiers déjà
     chargés sont oubliés. Si la carte est invalide, l'ancienne est conservée."""
     global planification
@@ -171,7 +184,7 @@ async def upload_carte(file: UploadFile = File(...)):
 
 
 @app.post("/api/upload-livraisons", response_model=DemandeLivraisons)
-async def upload_livraisons(file: UploadFile = File(...)):
+def upload_livraisons(file: UploadFile = File(...)):
     """Charge une demande de livraisons sur la carte déjà chargée.
     Si le fichier est invalide, plus aucune livraison n'est chargée."""
     p = planification_avec_carte()
@@ -298,6 +311,20 @@ def assignLivraisonsSansTournee(id: int, livraisons: list[int]):
     coursier.livraisons = livraisons_par_ids(demande, livraisons)
     coursier.tournee = None
     return coursier
+
+
+@app.post("/api/automatic_assign", response_model=list[Coursier])
+def automatic_assign(corps: AssignationAutomatique):
+    """Assigne automatiquement les livraisons de la demande.
+
+    Les livraisons de `assignees` (id de coursier -> ids de livraisons) sont
+    d'abord assignées telles quelles. Les autres livraisons sont réparties
+    entre les coursiers de `coursiers` pour que le dernier rentre le plus tôt
+    possible. Renvoie tous les coursiers avec leurs livraisons ; les tournées
+    modifiées sont remises à null, à calculer ensuite."""
+    p = planification_avec_carte()
+    p.assigner_automatiquement([c.id for c in corps.coursiers], corps.assignees)
+    return list(p.coursiers.values())
 
 
 @app.delete("/api/deleteAllLivraisonsForCoursiers")
