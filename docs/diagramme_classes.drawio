@@ -5,19 +5,19 @@
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
         <mxCell id="API" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;api&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/api.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="548" width="470" x="40" y="40" as="geometry" />
+          <mxGeometry height="700" width="470" x="40" y="40" as="geometry" />
         </mxCell>
-        <mxCell id="API_a" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ app : FastAPI {CORS : localhost / 127.0.0.1, tout port}&lt;br&gt;+ current_coursier_id : int = 1 {prochain id ; ajusté à l’import}" vertex="1">
-          <mxGeometry height="40" width="470" y="54" as="geometry" />
+        <mxCell id="API_a" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ app : FastAPI {CORS : localhost / 127.0.0.1, tout port}&lt;br&gt;+ current_coursier_id : int = 1 {prochain id ; ajusté à l’import}&lt;br&gt;+ AdresseTexte = Annotated[str, …] {alias de type : texte non vide, espaces retirés, lu en query}" vertex="1">
+          <mxGeometry height="54" width="470" y="54" as="geometry" />
         </mxCell>
         <mxCell id="API_l" parent="API" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
-          <mxGeometry height="8" width="470" y="94" as="geometry" />
+          <mxGeometry height="8" width="470" y="108" as="geometry" />
         </mxCell>
-        <mxCell id="API_o" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ upload_carte(file : UploadFile) : dict {POST /api/upload-carte : nouvelle Planification ; renvoie nb d&amp;#x27;intersections et de tronçons}&lt;br&gt;+ upload_livraisons(file : UploadFile) : DemandeLivraisons {POST /api/upload-livraisons}&lt;br&gt;+ get_route_graph() : RouteGraph {GET /api/route-graph}&lt;br&gt;+ add_coursier(coursiers : list[Coursier]) : list[Coursier] {POST /api/add-coursiers : ids attribués par le backend}&lt;br&gt;+ get_coursiers() : list[Coursier] {GET /api/coursiers}&lt;br&gt;+ getCoursierById(id : int) : Coursier {GET /api/coursiers/{id}}&lt;br&gt;+ assignLivraisonsToCoursier(id : int, livraisons : list[int]) : Coursier {POST /api/coursiers/{id}/assignLivraisons : remplace ses livraisons et calcule sa tournée ; coursier inchangé en cas d&amp;#x27;erreur}&lt;br&gt;+ get_tournee() : list[Coursier] {GET /api/tournee : coursiers avec leur tournée}&lt;br&gt;+ deleteAllLivraisons() {DELETE /api/deleteAllLivraisonsForCoursiers}&lt;br&gt;+ get_demande() : DemandeLivraisons {GET /api/demande}&lt;br&gt;+ get_points_non_assignes() : list[Passage] {GET /api/points-non-assignes}&lt;br&gt;+ addNewDelivery(adresse_enlevement : int, adresse_livraison : int, duree_enlevement : int, duree_livraison : int) : DemandeLivraisons {POST /api/addNewDelivery ; durées ≥ 0 ; adresses connues, distinctes et hors entrepôt ; id max + 1 ; non assignée}&lt;br&gt;+ exporter_planification() : Response {GET /api/exporterPlanification ; téléchargement XML}&lt;br&gt;+ importer_planification(file : UploadFile) : dict {POST /api/importerPlanification ; remplace la planification, met à jour le compteur des coursiers}&lt;br&gt;+ reponse_erreur(status : int, code : str, message : str, details : dict | None) : JSONResponse {{&amp;quot;erreur&amp;quot; : {code, message, details}}}&lt;br&gt;+ gerer_erreur_metier(request, e : ErreurMetier) {exception handler : e.status + e.code}&lt;br&gt;+ gerer_requete_invalide(request, e) {exception handler : 422 REQUETE_INVALIDE}&lt;br&gt;+ gerer_http(request, e) {exception handler : HTTP_404, HTTP_405…}&lt;br&gt;+ intercepter_bugs(request, call_next) {middleware : exception imprévue → 500 ERREUR_INTERNE}&lt;br&gt;+ lire_upload(file : UploadFile, charger) {fichier temporaire → charger(chemin)}&lt;br&gt;+ charger_carte(chemin : Path) : RouteGraph&lt;br&gt;+ planification_avec_carte() : Planification {lève CarteNonChargee}&lt;br&gt;+ demande_chargee(p : Planification) : DemandeLivraisons {lève LivraisonsNonChargees}" vertex="1">
-          <mxGeometry height="446" width="470" y="102" as="geometry" />
+        <mxCell id="API_o" parent="API" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ geocode(adresse : AdresseTexte) : PointGeocode {GET /api/geocode : coordonnées via Nominatim}&lt;br&gt;+ geocode_node(adresse : AdresseTexte) : Node {GET /api/geocode-node : intersection de la carte la plus proche ; lève CarteNonChargee, AdresseNonTrouvee, AdresseHorsCarte, ServiceGeocodeIndisponible}&lt;br&gt;+ upload_carte(file : UploadFile) : dict {POST /api/upload-carte : nouvelle Planification ; renvoie nb d&amp;#x27;intersections et de tronçons}&lt;br&gt;+ upload_livraisons(file : UploadFile) : DemandeLivraisons {POST /api/upload-livraisons}&lt;br&gt;+ get_route_graph() : RouteGraph {GET /api/route-graph}&lt;br&gt;+ add_coursier(coursiers : list[Coursier]) : list[Coursier] {POST /api/add-coursiers : ids attribués par le backend}&lt;br&gt;+ get_coursiers() : list[Coursier] {GET /api/coursiers}&lt;br&gt;+ getCoursierById(id : int) : Coursier {GET /api/coursiers/{id}}&lt;br&gt;+ assignLivraisonsToCoursier(id : int, livraisons : list[int]) : Coursier {POST /api/coursiers/{id}/assignLivraisons : remplace ses livraisons et calcule sa tournée ; coursier inchangé en cas d&amp;#x27;erreur}&lt;br&gt;+ get_tournee() : list[Coursier] {GET /api/tournee : coursiers avec leur tournée}&lt;br&gt;+ assignLivraisonsSansTournee(id : int, livraisons : list[int]) : Coursier {POST /api/coursiers/{id}/assignLivraisonsSansTournee : remplace ses livraisons sans calculer de tournée ; tournée à None}&lt;br&gt;+ deleteAllLivraisons() {DELETE /api/deleteAllLivraisonsForCoursiers}&lt;br&gt;+ get_demande() : DemandeLivraisons {GET /api/demande}&lt;br&gt;+ get_points_non_assignes() : list[Passage] {GET /api/points-non-assignes}&lt;br&gt;+ get_points_livraisons() : list[Passage] {GET /api/points-livraisons : toute la demande, assignée ou non}&lt;br&gt;+ addNewDelivery(adresse_enlevement : int, adresse_livraison : int, duree_enlevement : int, duree_livraison : int) : DemandeLivraisons {POST /api/addNewDelivery ; durées ≥ 0 ; adresses connues, distinctes et hors entrepôt ; id max + 1 ; non assignée}&lt;br&gt;+ exporter_planification() : Response {GET /api/exporterPlanification ; téléchargement XML}&lt;br&gt;+ importer_planification(file : UploadFile) : dict {POST /api/importerPlanification ; remplace la planification, met à jour le compteur des coursiers}&lt;br&gt;+ reponse_erreur(status : int, code : str, message : str, details : dict | None) : JSONResponse {{&amp;quot;erreur&amp;quot; : {code, message, details}}}&lt;br&gt;+ gerer_erreur_metier(request, e : ErreurMetier) {exception handler : e.status + e.code}&lt;br&gt;+ gerer_requete_invalide(request, e) {exception handler : 422 REQUETE_INVALIDE}&lt;br&gt;+ gerer_http(request, e) {exception handler : HTTP_404, HTTP_405…}&lt;br&gt;+ intercepter_bugs(request, call_next) {middleware : exception imprévue → 500 ERREUR_INTERNE}&lt;br&gt;+ lire_upload(file : UploadFile, charger) {fichier temporaire → charger(chemin)}&lt;br&gt;+ charger_carte(chemin : Path) : RouteGraph&lt;br&gt;+ planification_avec_carte() : Planification {lève CarteNonChargee}&lt;br&gt;+ demande_chargee(p : Planification) : DemandeLivraisons {lève LivraisonsNonChargees}&lt;br&gt;+ livraisons_par_ids(demande : DemandeLivraisons, ids : list[int]) : list[Livraison] {doublons retirés, ordre gardé ; lève LivraisonsInconnues}" vertex="1">
+          <mxGeometry height="584" width="470" y="116" as="geometry" />
         </mxCell>
         <mxCell id="SAUV" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;sauvegarde&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/sauvegarde/sauvegarde.py}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="212" width="470" x="40" y="658" as="geometry" />
+          <mxGeometry height="212" width="470" x="40" y="790" as="geometry" />
         </mxCell>
         <mxCell id="SAUV_a" parent="SAUV" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ RACINE : str = &amp;quot;planification&amp;quot;" vertex="1">
           <mxGeometry height="26" width="470" y="54" as="geometry" />
@@ -29,7 +29,7 @@
           <mxGeometry height="124" width="470" y="88" as="geometry" />
         </mxCell>
         <mxCell id="PLANIF" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Planification&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/planification/planification.py ; chargée ou importée, gardée en mémoire par api}&lt;/i&gt;" vertex="1">
-          <mxGeometry height="200" width="450" x="590" y="40" as="geometry" />
+          <mxGeometry height="240" width="450" x="590" y="40" as="geometry" />
         </mxCell>
         <mxCell id="PLANIF_a" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="" vertex="1">
           <mxGeometry height="14" width="450" y="40" as="geometry" />
@@ -37,8 +37,8 @@
         <mxCell id="PLANIF_l" parent="PLANIF" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
           <mxGeometry height="8" width="450" y="54" as="geometry" />
         </mxCell>
-        <mxCell id="PLANIF_o" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ Planification(carte : RouteGraph) {aucun coursier, aucune demande}&lt;br&gt;+ coursier(id : int) : Coursier {lève CoursierInconnu}&lt;br&gt;+ charger_demandes(fichier : str | Path) : DemandeLivraisons {efface les anciennes assignations et tournées ; vérifie les adresses ; demande à None si échec}&lt;br&gt;+ verifier_adresses(demande : DemandeLivraisons) {lève AdressesInconnues}&lt;br&gt;+ calculer_tournee(id : int) : Tournee {ShortestPathFinder(carte, demande, coursier.livraisons) ; lève CoursierInconnu, LivraisonsNonChargees, AucuneLivraisonAssignee, TourneeImpossible}&lt;br&gt;+ points_non_assignes() : list[Passage] {enlèvements et livraisons sans coursier, avec coordonnées, sans horaires ; lève LivraisonsNonChargees}" vertex="1">
-          <mxGeometry height="138" width="450" y="62" as="geometry" />
+        <mxCell id="PLANIF_o" parent="PLANIF" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ Planification(carte : RouteGraph) {aucun coursier, aucune demande}&lt;br&gt;+ coursier(id : int) : Coursier {lève CoursierInconnu}&lt;br&gt;+ charger_demandes(fichier : str | Path) : DemandeLivraisons {efface les anciennes assignations et tournées ; vérifie les adresses ; demande à None si échec}&lt;br&gt;+ verifier_adresses(demande : DemandeLivraisons) {lève AdressesInconnues}&lt;br&gt;+ calculer_tournee(id : int) : Tournee {ShortestPathFinder(carte, demande, coursier.livraisons) ; lève CoursierInconnu, LivraisonsNonChargees, AucuneLivraisonAssignee, TourneeImpossible}&lt;br&gt;+ points_livraisons() : list[Passage] {enlèvements et livraisons de toute la demande, avec coordonnées, sans horaires ; lève LivraisonsNonChargees}&lt;br&gt;+ points_non_assignes() : list[Passage] {idem, seulement les livraisons sans coursier ; lève LivraisonsNonChargees}&lt;br&gt;- _points(livraisons : list[Livraison]) : list[Passage] {enlèvement puis livraison de chaque livraison}" vertex="1">
+          <mxGeometry height="178" width="450" y="62" as="geometry" />
         </mxCell>
         <mxCell id="COURSIER" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;Coursier&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/coursier/coursier.py ; dataclass non frozen}&lt;/i&gt;" vertex="1">
           <mxGeometry height="89" width="450" x="590" y="355" as="geometry" />
@@ -406,7 +406,7 @@
           </mxGeometry>
         </mxCell>
         <mxCell id="LEGENDE" parent="1" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" value="&lt;b&gt;Légende&lt;/b&gt;&lt;br&gt;&lt;span style=&quot;background-color:#d5e8d4&quot;&gt;&amp;nbsp;vert&amp;nbsp;&lt;/span&gt; implémenté&lt;br&gt;Les associations portent les attributs de liaison." vertex="1">
-          <mxGeometry height="90" width="400" x="40" y="930" as="geometry" />
+          <mxGeometry height="90" width="400" x="40" y="1330" as="geometry" />
         </mxCell>
         <mxCell id="e13" edge="1" parent="1" source="PARSEUR" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" target="DEMANDE" value="">
           <mxGeometry relative="1" as="geometry" />
@@ -414,6 +414,58 @@
         <mxCell id="e13_t0" connectable="0" parent="e13" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«create»" vertex="1">
           <mxGeometry relative="1" as="geometry">
             <mxPoint as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="GEO" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=54;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;i&gt;«utility»&lt;/i&gt;&lt;br&gt;&lt;b&gt;geolocalisation&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{module backend/geolocalisation/geolocalisation.py ; géocodage Nominatim (OpenStreetMap)}&lt;/i&gt;" vertex="1">
+          <mxGeometry height="230" width="470" x="40" y="1060" as="geometry" />
+        </mxCell>
+        <mxCell id="GEO_a" parent="GEO" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ DISTANCE_MAX_INTERSECTION_M : float = 200.0 {m ; au-delà, adresse hors carte}&lt;br&gt;- _RAYON_TERRE_M : float = 6 371 000.0 {m}&lt;br&gt;- _URL_NOMINATIM : str = &amp;quot;https://nominatim.openstreetmap.org/search&amp;quot;&lt;br&gt;- _ENTETES_NOMINATIM : dict {User-Agent exigé par Nominatim}" vertex="1">
+          <mxGeometry height="56" width="470" y="54" as="geometry" />
+        </mxCell>
+        <mxCell id="GEO_l" parent="GEO" style="line;strokeWidth=1;fillColor=none;align=left;verticalAlign=middle;rotatable=0;strokeColor=inherit;html=1;" value="" vertex="1">
+          <mxGeometry height="8" width="470" y="110" as="geometry" />
+        </mxCell>
+        <mxCell id="GEO_o" parent="GEO" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ geocoder(adresse : str) : PointGeocode {premier résultat Nominatim ; lève AdresseNonTrouvee, ServiceGeocodeIndisponible}&lt;br&gt;+ findClosestCorner(point : tuple[float, float], nodes : dict[int, Node] | list[Node]) : int {id du nœud le plus proche ; ValueError si nodes vide}&lt;br&gt;+ node_de_adresse(adresse : str, nodes : dict[int, Node]) : Node {geocoder + findClosestCorner ; lève AdresseHorsCarte si &amp;gt; DISTANCE_MAX_INTERSECTION_M}&lt;br&gt;- _distance(lat1 : float, lon1 : float, lat2 : float, lon2 : float) : float {m, formule de haversine}" vertex="1">
+          <mxGeometry height="112" width="470" y="118" as="geometry" />
+        </mxCell>
+        <mxCell id="PGEO" parent="1" style="swimlane;fontStyle=0;fontSize=11;childLayout=stackLayout;horizontal=1;startSize=40;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" value="&lt;b&gt;PointGeocode&lt;/b&gt;&lt;br&gt;&lt;i style=&quot;font-size:9px&quot;&gt;{frozen ; module backend/geolocalisation/geolocalisation.py}&lt;/i&gt;" vertex="1">
+          <mxGeometry height="115" width="300" x="590" y="1110" as="geometry" />
+        </mxCell>
+        <mxCell id="PGEO_a" parent="PGEO" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=top;spacingLeft=4;spacingRight=4;overflow=hidden;rotatable=0;whiteSpace=wrap;html=1;fontSize=10;" value="+ latitude : float&lt;br&gt;+ longitude : float&lt;br&gt;+ nom_complet : str {display_name de Nominatim}&lt;br&gt;+ type : str {&amp;quot;unknown&amp;quot; si absent}&lt;br&gt;+ importance : float" vertex="1">
+          <mxGeometry height="75" width="300" y="40" as="geometry" />
+        </mxCell>
+        <mxCell id="e25" edge="1" parent="1" source="API" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0;exitY=0.95;exitDx=0;exitDy=0;entryX=0;entryY=0.3;entryDx=0;entryDy=0;" target="GEO" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="20" y="705" />
+              <mxPoint x="20" y="1129" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e25_t0" connectable="0" parent="e25" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«use»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e26" edge="1" parent="1" source="GEO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=1;exitY=0.4;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="PGEO" value="">
+          <mxGeometry relative="1" as="geometry"></mxGeometry>
+        </mxCell>
+        <mxCell id="e26_t0" connectable="0" parent="e26" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«create»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-10" as="offset" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e27" edge="1" parent="1" source="GEO" style="edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=open;endFill=0;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=1;entryDx=0;entryDy=0;" target="NODE" value="">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="275" y="1310" />
+              <mxPoint x="2380" y="1310" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e27_t0" connectable="0" parent="e27" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=9;labelBackgroundColor=#ffffff;" value="«use»" vertex="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint y="-10" as="offset" />
           </mxGeometry>
         </mxCell>
       </root>

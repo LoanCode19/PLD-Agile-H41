@@ -1,5 +1,6 @@
 import heapq
 import math
+import time
 
 from erreurs import AdressesInconnues, TourneeImpossible
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
@@ -8,7 +9,12 @@ from tournee.tournee import Passage, Tournee, TypeArret
 
 VITESSE_LIVREUR = 15 / 3.6  # 15 km/h, en m/s (pour les horaires)
 HEURE_MAX_RETOUR = 13 * 3600  # 13h00, en secondes après minuit
+DELAI_MAX_CALCUL = 10.0  # s accordées à Held-Karp avant de garder l'approximation
 Etat = tuple[int, int]  # (masque des arrêts visités, dernier arrêt)
+
+
+class CalculTropLong(Exception):
+    """Held-Karp n'a pas fini avant l'échéance (interne au module)."""
 
 
 class ShortestPathFinder:
@@ -61,15 +67,27 @@ class ShortestPathFinder:
         for adresse in adresses:
             self._dijkstra(adresse, adresses)
 
-    def calculer_tournee(self) -> Tournee:
+    def calculer_tournee(self, delai: float = DELAI_MAX_CALCUL) -> Tournee:
         """Nœuds du graphe à parcourir, de l'entrepôt à l'entrepôt.
 
         Chaque nœud est un Passage : les arrêts (entrepôt, enlèvement,
         livraison) portent leurs horaires et leur livraison, les simples
         passages non. Une tournée qui rentre après HEURE_MAX_RETOUR est quand
         même renvoyée, avec depasse_heure_max = True.
+
+        L'ordre des arrêts est optimal si Held-Karp finit en moins de delai
+        secondes, sinon c'est celui du plus proche voisin.
         """
-        ordre, horaires = self.held_karp()
+        echeance = time.monotonic() + delai
+        # L'approximation ne prend que quelques ms : on la calcule d'abord,
+        # comme solution de secours. Pas de thread : en Python on ne peut pas
+        # tuer un thread, et le GIL l'empêcherait de tourner vraiment en
+        # parallèle ; Held-Karp regarde donc lui-même le chronomètre.
+        ordre, horaires = self.plus_proche_voisin()
+        try:
+            ordre, horaires = self.held_karp(echeance)
+        except CalculTropLong:
+            pass  # trop long : on garde l'approximation
         chemin = [self._passage_arret(ordre[0], horaires[0])]
         depasse_heure_max = horaires[-1][0] > HEURE_MAX_RETOUR
         for k in range(1, len(ordre)):
@@ -124,10 +142,15 @@ class ShortestPathFinder:
         noeuds.reverse()
         return noeuds
 
-    def held_karp(self) -> tuple[list[int], list[tuple[float, float]]]:
+    def held_karp(
+        self, echeance: float | None = None
+    ) -> tuple[list[int], list[tuple[float, float]]]:
         """Ordre de passage optimal (indices d'arrêts, de 0 à 0) et les
         horaires (arrivée, départ) de chaque arrêt de l'ordre, en secondes
         après minuit.
+
+        Raises:
+            CalculTropLong: echeance (heure de time.monotonic()) dépassée.
 
         couche[état] = plus courte distance depuis l'entrepôt pour atteindre
         cet état ; parent[état] = état d'avant.
@@ -139,7 +162,7 @@ class ShortestPathFinder:
 
         couche, parent = self._etats_de_depart(D)
         for _ in range(n - 2):
-            couche = self._couche_suivante(couche, parent, D)
+            couche = self._couche_suivante(couche, parent, D, echeance)
 
         etat_final = self._meilleur_retour(couche, D)
         ordre = self._reconstruire_ordre(etat_final, parent)
@@ -197,10 +220,14 @@ class ShortestPathFinder:
         couche: dict[Etat, float],
         parent: dict[Etat, Etat | None],
         D: list[list[float]],
+        echeance: float | None = None,
     ) -> dict[Etat, float]:
         """États avec un arrêt visité de plus. Complète parent au passage."""
         suivante: dict[Etat, float] = {}
         for (masque, dernier), distance in couche.items():
+            # Vérifié à chaque état : une couche seule peut durer des secondes.
+            if echeance is not None and time.monotonic() >= echeance:
+                raise CalculTropLong()
             for arret in range(1, len(self.arrets)):
                 if not self._peut_visiter(masque, arret):
                     continue
@@ -297,3 +324,39 @@ class ShortestPathFinder:
             heure_arrivee=heure_arrivee,
             heure_depart=heure_depart,
         )
+
+    def plus_proche_voisin(self) -> tuple[list[int], list[tuple[float, float]]]:
+        """Ordre de passage approché (plus rapide que Held-Karp) et ses
+        horaires, au même format que held_karp().
+
+        Algorithme du plus proche voisin : on part de l'entrepôt, on va à
+        l'arrêt le plus proche non visité, et on répète jusqu'à ce que tous
+        les arrêts soient visités, puis on revient à l'entrepôt.
+
+        Raises:
+            TourneeImpossible: un arrêt est inaccessible, ou ne permet pas de
+                revenir à l'entrepôt.
+        """
+        D = self._matrice_distances()
+        ordre = [0]  # départ de l'entrepôt
+        masque = 0  # aucun arrêt visité
+        while len(ordre) < len(self.arrets):
+            dernier = ordre[-1]
+            prochain = min(
+                (
+                    a
+                    for a in range(1, len(self.arrets))
+                    if self._peut_visiter(masque, a)
+                ),
+                key=lambda a: D[dernier][a],
+            )
+            ordre.append(prochain)
+            masque |= self._bit(prochain)
+        ordre.append(0)  # retour à l'entrepôt
+        horaires = self._horaires(ordre, D)
+        if horaires[-1][0] == math.inf:  # un des trajets est impossible
+            raise TourneeImpossible(
+                "Aucune tournée possible : certains arrêts sont inaccessibles "
+                "depuis l'entrepôt (ou ne permettent pas d'y revenir)"
+            )
+        return ordre, horaires

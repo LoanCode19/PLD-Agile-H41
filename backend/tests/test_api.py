@@ -1,5 +1,6 @@
 """Tests de l'API : upload de la carte et des livraisons, calcul de la tournée."""
 
+import inspect
 from pathlib import Path
 
 import pytest
@@ -277,6 +278,163 @@ class TestAssignationSansTournee:
         assert [l.id for l in api.planification.coursiers[1].livraisons] == [1]
 
 
+class TestAutomaticAssign:
+    def test_repartit_les_livraisons_entre_les_coursiers(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/add-coursiers", json=[{"prenom": "Paul", "nom": "Martin"}])
+        reponse = client.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 1}, {"id": 2}]}
+        )
+        assert reponse.status_code == 200
+        coursiers = reponse.json()
+        assert [c["id"] for c in coursiers] == [1, 2]
+        assert sum(len(c["livraisons"]) for c in coursiers) == 1
+        assert all(c["tournee"] is None for c in coursiers)
+
+    def test_aucun_coursier(self, client_avec_livraisons):
+        reponse = client_avec_livraisons.post(
+            "/api/automatic_assign", json={"coursiers": []}
+        )
+        erreur(reponse, 400, "AUCUN_COURSIER")
+
+    def test_coursier_inconnu(self, client_avec_livraisons):
+        ajouter_coursier(client_avec_livraisons)
+        reponse = client_avec_livraisons.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 42}]}
+        )
+        assert erreur(reponse, 404, "COURSIER_INCONNU")["details"] == {"coursier": 42}
+
+    def test_sans_livraisons_chargees(self, client_avec_carte):
+        ajouter_coursier(client_avec_carte)
+        reponse = client_avec_carte.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 1}]}
+        )
+        erreur(reponse, 409, "LIVRAISONS_NON_CHARGEES")
+
+    def test_assignees_invalides_ne_modifient_rien(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={"coursiers": [{"id": 1}], "assignees": {"1": [1, 99]}},
+        )
+        assert erreur(reponse, 404, "LIVRAISONS_INCONNUES")["details"] == {"livraisons": [99]}
+        assert api.planification.coursiers[1].livraisons == []
+
+    def test_livraison_en_double(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/add-coursiers", json=[{"prenom": "Paul", "nom": "Martin"}])
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={"coursiers": [{"id": 1}, {"id": 2}], "assignees": {"1": [1], "2": [1]}},
+        )
+        assert erreur(reponse, 400, "LIVRAISON_EN_DOUBLE")["details"] == {"livraisons": [1]}
+
+    @staticmethod
+    def planification_de(nb_livraisons, ids_coursiers):
+        """Livraisons toutes identiques (2 -> 3) : équilibrer les heures de
+        retour revient alors à équilibrer le nombre de livraisons."""
+        from coursier.coursier import Coursier
+        from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
+        from planification.planification import Planification
+        from routeGraph.routeGraph import RouteGraph
+
+        carte = RouteGraph()
+        for noeud in (1, 2, 3):
+            carte.add_node(noeud, 45.0, 4.0)
+        for origine, destination in ((1, 2), (2, 3), (3, 1)):
+            carte.add_edge(origine, destination, 100)
+
+        p = Planification(carte)
+        p.coursiers = {i: Coursier(id=i) for i in ids_coursiers}
+        livraisons = [Livraison(i, 2, 3, 60, 60) for i in range(1, nb_livraisons + 1)]
+        p.demande = DemandeLivraisons(1, 8 * 3600, livraisons)
+        return p
+
+    def test_repartition_equilibree_et_sans_doublon(self):
+        p = self.planification_de(10, (1, 2, 3))
+        p.assigner_automatiquement([1, 2, 3], {})
+        tailles = sorted(len(p.coursiers[i].livraisons) for i in (1, 2, 3))
+        assert tailles == [3, 3, 4]
+        assigne = [l.id for c in p.coursiers.values() for l in c.livraisons]
+        assert sorted(assigne) == list(range(1, 11))
+
+    def test_assignees_appliques_avant_la_repartition(self):
+        p = self.planification_de(6, (1, 2))
+        p.coursiers[2].tournee = "ancienne"
+        p.assigner_automatiquement([1, 2], {2: [1, 2]})
+        assert [l.id for l in p.coursiers[2].livraisons][:2] == [1, 2]
+        assert p.coursiers[2].tournee is None
+        assigne = [l.id for c in p.coursiers.values() for l in c.livraisons]
+        assert sorted(assigne) == list(range(1, 7))
+        assert len(p.coursiers[1].livraisons) == len(p.coursiers[2].livraisons) == 3
+
+    def test_coursier_absent_de_assignees_est_reinitialise(self):
+        p = self.planification_de(4, (1, 2))
+        p.coursiers[1].livraisons = [p.demande.livraisons[0]]
+        p.assigner_automatiquement([1, 2], {2: [2]})
+        assert [l.id for l in p.coursiers[2].livraisons][0] == 2
+        assigne = sorted(l.id for c in p.coursiers.values() for l in c.livraisons)
+        assert assigne == [1, 2, 3, 4]
+        assert len(p.coursiers[1].livraisons) == len(p.coursiers[2].livraisons) == 2
+
+    def test_erreur_ne_modifie_aucun_coursier(self):
+        from erreurs import LivraisonsInconnues
+
+        p = self.planification_de(4, (1, 2))
+        p.coursiers[1].livraisons = [p.demande.livraisons[0]]
+        with pytest.raises(LivraisonsInconnues):
+            p.assigner_automatiquement([1, 2], {2: [42]})
+        assert [l.id for l in p.coursiers[1].livraisons] == [1]
+        assert p.coursiers[2].livraisons == []
+
+    def test_equilibre_le_temps_et_pas_le_nombre(self):
+        from livraisons.parseur_livraisons import Livraison
+
+        p = self.planification_de(4, (1, 2))
+        p.demande.livraisons[3] = Livraison(4, 2, 3, 1800, 1800)  # 1 h sur place
+        p.assigner_automatiquement([1, 2], {})
+        ids = sorted([l.id for l in c.livraisons] for c in p.coursiers.values())
+        assert ids == [[1, 2, 3], [4]]
+
+    def test_coursier_non_choisi_garde_ses_livraisons(self):
+        """Ses livraisons ne sont pas données en double aux coursiers choisis."""
+        p = self.planification_de(4, (1, 2))
+        p.assigner_automatiquement([1], {2: [3]})
+        assert sorted(l.id for l in p.coursiers[1].livraisons) == [1, 2, 4]
+        assert [l.id for l in p.coursiers[2].livraisons] == [3]
+
+    def test_arret_inaccessible_ne_modifie_rien(self):
+        from erreurs import TourneeImpossible
+        from livraisons.parseur_livraisons import Livraison
+
+        p = self.planification_de(2, (1, 2))
+        p.carte.add_node(4, 45.0, 4.0)  # aucun tronçon n'y mène
+        p.demande.livraisons.append(Livraison(3, 2, 4, 60, 60))
+        with pytest.raises(TourneeImpossible):
+            p.assigner_automatiquement([1, 2], {1: [1]})
+        assert all(c.livraisons == [] for c in p.coursiers.values())
+
+    def test_choix_manuels_gardes_sur_une_vraie_carte(self, client):
+        """Grand plan : les choix du front restent, tout le reste est assigné
+        une seule fois, et aucune tournée n'est calculée."""
+        upload(client, "/api/upload-carte", RESSOURCES / "grandPlan.xml")
+        upload(client, "/api/upload-livraisons", DEMANDE_GRAND9)
+        client.post("/api/add-coursiers", json=[{"nom": n} for n in "ABC"])
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={
+                "coursiers": [{"id": 1}, {"id": 2}, {"id": 3}],
+                "assignees": {"1": [2, 5], "3": [7]},
+            },
+        )
+        assert reponse.status_code == 200, reponse.text
+        par_coursier = {c["id"]: [l["id"] for l in c["livraisons"]] for c in reponse.json()}
+        assert {2, 5} <= set(par_coursier[1])
+        assert 7 in par_coursier[3]
+        assert sorted(sum(par_coursier.values(), [])) == list(range(1, 10))
+        assert all(c["tournee"] is None for c in reponse.json())
+
+
 class TestAjoutLivraison:
     # Adresses de petitPlan (voir demandePetit1.xml).
     ENTREPOT = 342873658
@@ -547,4 +705,117 @@ class TestGeocode:
             400,
             "ADRESSE_NON_TROUVEE",
         )
+class TestSuppressionLivraison:
 
+    def test_supprime_livraison_non_assignee(
+        self, client_avec_livraisons
+    ):
+        client = client_avec_livraisons
+
+        reponse = client.delete("/api/livraisons/1")
+
+        assert reponse.status_code == 200
+        assert reponse.json()["livraisons"] == []
+        assert client.get("/api/points-livraisons").json() == []
+        assert client.get("/api/points-non-assignes").json() == []
+
+
+    def test_supprime_livraison_assignee(
+        self, client_avec_carte
+    ):
+        client = client_avec_carte
+
+        assert upload(
+            client,
+            "/api/upload-livraisons",
+            RESSOURCES / "demandePetit2.xml"
+        ).status_code == 200
+
+        ajouter_coursier(client)
+
+        assert client.post(
+            "/api/coursiers/1/assignLivraisons",
+            json=[1, 2]
+        ).status_code == 200
+
+        reponse = client.delete("/api/livraisons/1")
+
+        assert reponse.status_code == 200
+        assert [
+            l["id"] for l in reponse.json()["livraisons"]
+        ] == [2]
+
+        coursier = client.get("/api/coursiers/1").json()
+
+        assert [l["id"] for l in coursier["livraisons"]] == [2]
+        assert coursier["tournee"] is None
+
+        points = client.get("/api/points-livraisons").json()
+
+        assert {p["livraison"]["id"] for p in points} == {2}
+
+        assert client.post(
+            "/api/coursiers/1/assignLivraisons",
+            json=[2]
+        ).status_code == 200
+
+        assert client.get(
+            "/api/exporterPlanification"
+        ).status_code == 200
+
+
+    def test_id_inconnu(self, client_avec_livraisons):
+        client = client_avec_livraisons
+
+        erreur(
+            client.delete("/api/livraisons/99"),
+            404,
+            "LIVRAISONS_INCONNUES"
+        )
+
+        assert len(
+            client.get("/api/demande").json()["livraisons"]
+        ) == 1
+
+
+    def test_sans_demande(self, client_avec_carte):
+        erreur(
+            client_avec_carte.delete("/api/livraisons/1"),
+            409,
+            "LIVRAISONS_NON_CHARGEES"
+        )
+
+
+    def test_ajout_apres_suppression(
+        self, client_avec_carte
+    ):
+        client = client_avec_carte
+
+        assert upload(
+            client,
+            "/api/upload-livraisons",
+            RESSOURCES / "demandePetit2.xml"
+        ).status_code == 200
+
+        assert client.delete(
+            "/api/livraisons/1"
+        ).status_code == 200
+
+        reponse = TestAjoutLivraison().ajouter(
+            client,
+            TestAjoutLivraison.A,
+            TestAjoutLivraison.B
+        )
+
+        assert reponse.status_code == 200
+
+        assert [
+            l["id"] for l in reponse.json()["livraisons"]
+        ] == [2, 3]
+
+
+@pytest.mark.parametrize("route", [api.upload_carte, api.upload_livraisons])
+def test_upload_ne_bloque_pas_le_serveur(route):
+    # Une route async qui lit un gros XML figerait tout le serveur : ces
+    # routes doivent rester en def pour tourner dans un thread à part.
+    assert not inspect.iscoroutinefunction(route)

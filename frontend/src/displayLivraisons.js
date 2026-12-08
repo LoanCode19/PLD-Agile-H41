@@ -1,10 +1,13 @@
 import { GRIS, couleurCoursier } from './couleurs.js';
 
+// Heure à partir de secondes après minuit ; au-delà de 24h, indique le jour (J+n).
 export function formatTime(seconds) {
-  const hours = Math.floor(seconds / 3600);
+  const jours = Math.floor(seconds / 86400);
+  const hours = Math.floor((seconds % 86400) / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
 
-  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  const heure = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  return jours > 0 ? `${heure} (J+${jours})` : heure;
 }
 
 function formatDuration(seconds) {
@@ -79,7 +82,7 @@ function lignePoint(fleche, adresse, duree) {
 // Si les listes sont déjà affichées (ex. on vient d'ajouter un livreur), les
 // choix en cours sont conservés ; sinon on présélectionne le coursier auquel
 // le backend a déjà assigné la livraison.
-export function displayLivraisons(data, coursiers, zone) {
+export function displayLivraisons(data, coursiers, zone, onDelete) {
   // Les erreurs sont traitées avant (appelerApi) : `data` est toujours valide.
   const choixEnCours = choixActuels(zone);
 
@@ -178,7 +181,18 @@ export function displayLivraisons(data, coursiers, zone) {
     select.value = coursiers.some(c => c.id === choisi) ? String(choisi) : '';
     select.addEventListener('change', appliquerFiltre);
 
-    item.append(numero, points, select);
+    const supprimer = document.createElement('button');
+    supprimer.type = 'button';
+    supprimer.className = 'liv-supprimer';
+    supprimer.textContent = '×';
+    supprimer.title = `Supprimer la livraison ${livraison.id}`;
+    supprimer.setAttribute('aria-label', supprimer.title);
+
+    supprimer.addEventListener('click', () => {
+      onDelete(livraison.id);
+    });
+
+    item.append(numero, points, select, supprimer);
     list.appendChild(item);
   });
 

@@ -141,24 +141,46 @@ export function displayTournees(data, coucheTournees, zone) {
 // Ajoute en gris les enlèvements et livraisons assignés à personne
 // (réponse de GET /api/points-non-assignes : mêmes champs qu'un point de chemin,
 // sans horaires). À appeler après displayTournees, qui vide la couche.
-export function displayPointsNonAssignes(points, coucheTournees, zone) {
+export function displayPointsNonAssignes(
+  points, coucheTournees, zone, sansTournee = false
+) {
   if (points.length === 0) return;
 
+  const libelle = sansTournee
+    ? 'Sans tournée calculée'
+    : 'Non assignée';
+
+  const titre = sansTournee
+    ? 'Sans tournée calculée'
+    : 'Non assignées';
+
   const legende = document.createElement('p');
+
   legende.innerHTML =
     `<span style="color:${GRIS}">&#9632;</span> ` +
-    `Non assignées (${points.length / 2} livraison(s))`;
+    `${titre} (${points.length / 2} livraison(s))`;
+
   zone.appendChild(legende);
 
   for (const point of points) {
-    const marqueur = L.marker([point.latitude, point.longitude], {
-      icon: iconeArret(point.type, GRIS, point.livraison.id),
-    });
+    const marqueur = L.marker(
+      [point.latitude, point.longitude],
+      {
+        icon: iconeArret(
+          point.type, GRIS, point.livraison.id
+        ),
+      }
+    );
+
     marqueur.bindPopup(
-      `<b>${point.type.toUpperCase()}</b><br>Non assignée<br>` +
-      `Livraison ${point.livraison.id}<br>Adresse : ${point.adresse}`);
-    // Même pointillé que pour les tournées : `points` contient la paire.
-    relierPartenaireAuClic(marqueur, point, points, coucheTournees);
+      `<b>${point.type.toUpperCase()}</b><br>${libelle}<br>` +
+      `Livraison ${point.livraison.id}<br>Adresse : ${point.adresse}`
+    );
+
+    relierPartenaireAuClic(
+      marqueur, point, points, coucheTournees
+    );
+
     coucheTournees.addLayer(marqueur);
   }
 }
