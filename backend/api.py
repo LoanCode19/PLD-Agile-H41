@@ -370,6 +370,10 @@ def addNewDelivery(
     demande.livraisons.append(livraison)
     return demande
 
+@app.delete("/api/livraisons/{id}", response_model=DemandeLivraisons)
+def supprimer_livraison(id: int):
+    """Supprime une livraison sans supprimer son coursier ni la carte."""
+    return planification_avec_carte().supprimer_livraison(id)
 
 # --- Sauvegarde / import d'une planification (voir sauvegarde/sauvegarde.py) ---
 

@@ -200,7 +200,7 @@ button, select, input { font: inherit; }
   display: flex; flex-direction: column; gap: 4px;
 }
 .liv-ligne {
-  display: grid; grid-template-columns: 32px minmax(0, 1fr) 140px;
+  display: grid; grid-template-columns: 32px minmax(0, 1fr) 110px 30px;
   align-items: center; gap: 10px;
   padding: 8px; border-radius: 10px; background: #fff;
 }
@@ -261,3 +261,18 @@ button, select, input { font: inherit; }
 .recherche { display: flex; gap: 4px; }
 .recherche input { flex: 1; min-width: 0; width: auto; }
 .recherche .bouton-secondaire { flex: none; width: 36px; padding: 0; justify-content: center; }
+
+.liv-supprimer {
+  width: 30px;
+  height: 34px;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  background: #fff;
+  color: #b91c1c;
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.liv-supprimer:hover {
+  background: #fef2f2;
+}

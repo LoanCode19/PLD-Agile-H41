@@ -88,6 +88,28 @@ class Planification:
         if inconnues:
             raise AdressesInconnues(inconnues)
 
+    def supprimer_livraison(self, id: int) -> DemandeLivraisons:
+        """Retire la livraison et invalide les tournées qui en dépendent."""
+        if self.demande is None:
+            raise LivraisonsNonChargees()
+
+        if not any(l.id == id for l in self.demande.livraisons):
+            raise LivraisonsInconnues([id])
+
+        # Suppression dans la demande globale.
+        self.demande.livraisons[:] = [
+            l for l in self.demande.livraisons if l.id != id
+        ]
+
+        # Suppression des assignations correspondantes.
+        for coursier in self.coursiers.values():
+            if any(l.id == id for l in coursier.livraisons):
+                coursier.livraisons = [
+                    l for l in coursier.livraisons if l.id != id
+                ]
+                coursier.tournee = None
+
+        return self.demande
     def assigner_automatiquement(
         self, ids: list[int], assignees: dict[int, list[int]]
     ) -> None:
