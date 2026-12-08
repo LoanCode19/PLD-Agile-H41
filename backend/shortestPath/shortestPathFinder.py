@@ -8,6 +8,7 @@ from tournee.tournee import Passage, Tournee, TypeArret
 
 VITESSE_LIVREUR = 15 / 3.6  # 15 km/h, en m/s (pour les horaires)
 HEURE_MAX_RETOUR = 13 * 3600  # 13h00, en secondes après minuit
+MAX_LIVRAISONS_EXACT = 10
 Etat = tuple[int, int]  # (masque des arrêts visités, dernier arrêt)
 
 
@@ -68,8 +69,14 @@ class ShortestPathFinder:
         livraison) portent leurs horaires et leur livraison, les simples
         passages non. Une tournée qui rentre après HEURE_MAX_RETOUR est quand
         même renvoyée, avec depasse_heure_max = True.
+
+        L'ordre des arrêts est optimal jusqu'à MAX_LIVRAISONS_EXACT livraisons,
+        approché au-delà.
         """
-        ordre, horaires = self.held_karp()
+        if len(self.livraisons) <= MAX_LIVRAISONS_EXACT:
+            ordre, horaires = self.held_karp()
+        else:
+            ordre, horaires = self.plus_proche_voisin()
         chemin = [self._passage_arret(ordre[0], horaires[0])]
         depasse_heure_max = horaires[-1][0] > HEURE_MAX_RETOUR
         for k in range(1, len(ordre)):
@@ -297,3 +304,39 @@ class ShortestPathFinder:
             heure_arrivee=heure_arrivee,
             heure_depart=heure_depart,
         )
+
+    def plus_proche_voisin(self) -> tuple[list[int], list[tuple[float, float]]]:
+        """Ordre de passage approché (plus rapide que Held-Karp) et ses
+        horaires, au même format que held_karp().
+
+        Algorithme du plus proche voisin : on part de l'entrepôt, on va à
+        l'arrêt le plus proche non visité, et on répète jusqu'à ce que tous
+        les arrêts soient visités, puis on revient à l'entrepôt.
+
+        Raises:
+            TourneeImpossible: un arrêt est inaccessible, ou ne permet pas de
+                revenir à l'entrepôt.
+        """
+        D = self._matrice_distances()
+        ordre = [0]  # départ de l'entrepôt
+        masque = 0  # aucun arrêt visité
+        while len(ordre) < len(self.arrets):
+            dernier = ordre[-1]
+            prochain = min(
+                (
+                    a
+                    for a in range(1, len(self.arrets))
+                    if self._peut_visiter(masque, a)
+                ),
+                key=lambda a: D[dernier][a],
+            )
+            ordre.append(prochain)
+            masque |= self._bit(prochain)
+        ordre.append(0)  # retour à l'entrepôt
+        horaires = self._horaires(ordre, D)
+        if horaires[-1][0] == math.inf:  # un des trajets est impossible
+            raise TourneeImpossible(
+                "Aucune tournée possible : certains arrêts sont inaccessibles "
+                "depuis l'entrepôt (ou ne permettent pas d'y revenir)"
+            )
+        return ordre, horaires
