@@ -316,10 +316,10 @@ def automatic_assign(corps: AssignationAutomatique):
     """Assigne automatiquement les livraisons de la demande.
 
     Les livraisons de `assignees` (id de coursier -> ids de livraisons) sont
-    d'abord assignées telles quelles. Les autres livraisons sont réparties au
-    hasard entre les coursiers de `coursiers`. Renvoie tous les coursiers avec
-    leurs livraisons ; les tournées modifiées sont remises à null, à calculer
-    ensuite."""
+    d'abord assignées telles quelles. Les autres livraisons sont réparties
+    entre les coursiers de `coursiers` pour que le dernier rentre le plus tôt
+    possible. Renvoie tous les coursiers avec leurs livraisons ; les tournées
+    modifiées sont remises à null, à calculer ensuite."""
     p = planification_avec_carte()
     p.assigner_automatiquement([c.id for c in corps.coursiers], corps.assignees)
     return list(p.coursiers.values())

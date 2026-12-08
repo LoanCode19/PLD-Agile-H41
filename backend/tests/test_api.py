@@ -297,14 +297,23 @@ class TestAutomaticAssign:
 
     @staticmethod
     def planification_de(nb_livraisons, ids_coursiers):
-        from types import SimpleNamespace
-        from planification.planification import Planification
+        """Livraisons toutes identiques (2 -> 3) : équilibrer les heures de
+        retour revient alors à équilibrer le nombre de livraisons."""
         from coursier.coursier import Coursier
+        from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
+        from planification.planification import Planification
+        from routeGraph.routeGraph import RouteGraph
 
-        p = Planification(carte=None)
+        carte = RouteGraph()
+        for noeud in (1, 2, 3):
+            carte.add_node(noeud, 45.0, 4.0)
+        for origine, destination in ((1, 2), (2, 3), (3, 1)):
+            carte.add_edge(origine, destination, 100)
+
+        p = Planification(carte)
         p.coursiers = {i: Coursier(id=i) for i in ids_coursiers}
-        livraisons = [SimpleNamespace(id=i) for i in range(1, nb_livraisons + 1)]
-        p.demande = SimpleNamespace(livraisons=livraisons)
+        livraisons = [Livraison(i, 2, 3, 60, 60) for i in range(1, nb_livraisons + 1)]
+        p.demande = DemandeLivraisons(1, 8 * 3600, livraisons)
         return p
 
     def test_repartition_equilibree_et_sans_doublon(self):
@@ -343,6 +352,53 @@ class TestAutomaticAssign:
             p.assigner_automatiquement([1, 2], {2: [42]})
         assert [l.id for l in p.coursiers[1].livraisons] == [1]
         assert p.coursiers[2].livraisons == []
+
+    def test_equilibre_le_temps_et_pas_le_nombre(self):
+        from livraisons.parseur_livraisons import Livraison
+
+        p = self.planification_de(4, (1, 2))
+        p.demande.livraisons[3] = Livraison(4, 2, 3, 1800, 1800)  # 1 h sur place
+        p.assigner_automatiquement([1, 2], {})
+        ids = sorted([l.id for l in c.livraisons] for c in p.coursiers.values())
+        assert ids == [[1, 2, 3], [4]]
+
+    def test_coursier_non_choisi_garde_ses_livraisons(self):
+        """Ses livraisons ne sont pas données en double aux coursiers choisis."""
+        p = self.planification_de(4, (1, 2))
+        p.assigner_automatiquement([1], {2: [3]})
+        assert sorted(l.id for l in p.coursiers[1].livraisons) == [1, 2, 4]
+        assert [l.id for l in p.coursiers[2].livraisons] == [3]
+
+    def test_arret_inaccessible_ne_modifie_rien(self):
+        from erreurs import TourneeImpossible
+        from livraisons.parseur_livraisons import Livraison
+
+        p = self.planification_de(2, (1, 2))
+        p.carte.add_node(4, 45.0, 4.0)  # aucun tronçon n'y mène
+        p.demande.livraisons.append(Livraison(3, 2, 4, 60, 60))
+        with pytest.raises(TourneeImpossible):
+            p.assigner_automatiquement([1, 2], {1: [1]})
+        assert all(c.livraisons == [] for c in p.coursiers.values())
+
+    def test_choix_manuels_gardes_sur_une_vraie_carte(self, client):
+        """Grand plan : les choix du front restent, tout le reste est assigné
+        une seule fois, et aucune tournée n'est calculée."""
+        upload(client, "/api/upload-carte", RESSOURCES / "grandPlan.xml")
+        upload(client, "/api/upload-livraisons", DEMANDE_GRAND9)
+        client.post("/api/add-coursiers", json=[{"nom": n} for n in "ABC"])
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={
+                "coursiers": [{"id": 1}, {"id": 2}, {"id": 3}],
+                "assignees": {"1": [2, 5], "3": [7]},
+            },
+        )
+        assert reponse.status_code == 200, reponse.text
+        par_coursier = {c["id"]: [l["id"] for l in c["livraisons"]] for c in reponse.json()}
+        assert {2, 5} <= set(par_coursier[1])
+        assert 7 in par_coursier[3]
+        assert sorted(sum(par_coursier.values(), [])) == list(range(1, 10))
+        assert all(c["tournee"] is None for c in reponse.json())
 
 
 class TestAjoutLivraison:

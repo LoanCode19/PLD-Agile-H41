@@ -189,9 +189,9 @@ function afficherLivraisons(coursiers) {
 }
 
 // Assigne les livraisons : celles choisies à la main dans le front sont gardées,
-// les autres sont réparties au hasard entre les coursiers affichés. Le backend
-// renvoie les coursiers avec leurs livraisons ; les tournées ne sont pas
-// calculées (bouton « Calculer les tournées »).
+// les autres sont réparties entre les coursiers affichés pour que le dernier
+// rentre le plus tôt possible. Le backend renvoie les coursiers avec leurs
+// livraisons ; les tournées ne sont pas calculées (bouton « Calculer les tournées »).
 async function assignerAutomatiquement() {
   boutonAssignerAuto.disabled = true;
   try {
@@ -210,7 +210,7 @@ async function assignerAutomatiquement() {
     zoneLivraisons.replaceChildren();
     afficherLivraisons(coursiers);
     displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
-    afficherStatut('Livraisons assignées au hasard. Calculez les tournées.', 'ok');
+    afficherStatut('Livraisons assignées automatiquement. Calculez les tournées.', 'ok');
   } catch (e) {
     afficherErreur(e, statut);
   } finally {

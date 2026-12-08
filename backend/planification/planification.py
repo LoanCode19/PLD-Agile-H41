@@ -6,9 +6,9 @@ Les livraisons de la demande ne sont assignées à aucun coursier au
 chargement : c'est l'API (route assignLivraisons) qui les répartit.
 """
 
-import random
 from pathlib import Path
 
+from AutoAssign.autoAssign import repartir
 from coursier.coursier import Coursier
 from erreurs import (
     AdressesInconnues,
@@ -92,9 +92,9 @@ class Planification:
         self, ids: list[int], assignees: dict[int, list[int]]
     ) -> None:
         """Assigne d'abord les livraisons données à la main (assignees : id de
-        coursier -> ids de livraisons), puis répartit au hasard les autres
-        livraisons de la demande entre les coursiers d'ids donnés. Chaque
-        livraison libre va au coursier choisi qui en a le moins.
+        coursier -> ids de livraisons), puis répartit les autres livraisons de
+        la demande entre les coursiers d'ids donnés, en cherchant à ce que le
+        dernier rentre le plus tôt possible (voir AutoAssign.repartir).
 
         Les coursiers absents de assignees perdent leurs livraisons précédentes
         (le front est la source de vérité). Toute tournée d'un coursier dont
@@ -108,6 +108,7 @@ class Planification:
             CoursierInconnu: un id de coursier n'existe pas.
             LivraisonsInconnues: un id de livraison n'existe pas dans la demande.
             LivraisonEnDouble: une livraison est donnée à plusieurs coursiers.
+            TourneeImpossible: un arrêt à répartir est inaccessible.
         """
         if self.demande is None:
             raise LivraisonsNonChargees()
@@ -131,18 +132,36 @@ class Planification:
             for id_c in self.coursiers
         }
         libres = self.livraisons_non_assignees(nouvelles)
-        if libres and not choisis:
-            raise AucunCoursier()
-
-        random.shuffle(libres)
-        for livraison in libres:
-            cible = min(choisis, key=lambda c: len(nouvelles[c.id]))
-            nouvelles[cible.id].append(livraison)
+        if libres:
+            if not choisis:
+                raise AucunCoursier()
+            for id_c, ajouts in self._repartir_libres(libres, choisis, nouvelles).items():
+                nouvelles[id_c] += ajouts
 
         for id_c, coursier in self.coursiers.items():
             if [l.id for l in nouvelles[id_c]] != [l.id for l in coursier.livraisons]:
                 coursier.livraisons = nouvelles[id_c]
                 coursier.tournee = None
+
+    def _repartir_libres(
+        self,
+        libres: list[Livraison],
+        choisis: list[Coursier],
+        prevues: dict[int, list[Livraison]],
+    ) -> dict[int, list[Livraison]]:
+        """Livraisons libres à ajouter à chaque coursier choisi, en tenant
+        compte de celles déjà prévues pour lui (prevues : id de coursier ->
+        livraisons). Ne modifie rien."""
+        # Des copies, car les livraisons prévues ne sont pas encore celles des
+        # vrais coursiers.
+        copies = [Coursier(id=c.id, livraisons=prevues[c.id]) for c in choisis]
+        # repartir distribue toute livraison qu'aucun coursier reçu n'a : on ne
+        # lui donne donc pas celles des coursiers non choisis.
+        livraisons = [l for copie in copies for l in copie.livraisons] + libres
+        demande = DemandeLivraisons(
+            self.demande.adresse_entrepot, self.demande.heure_depart, livraisons
+        )
+        return repartir(self.carte, demande, copies)
 
     def calculer_tournee(self, id: int) -> Tournee:
         """Calcule la tournée du coursier pour les livraisons qui lui sont
