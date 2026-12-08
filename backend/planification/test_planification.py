@@ -1,5 +1,6 @@
 """Tests de Planification."""
 
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -107,3 +108,17 @@ def test_charger_demandes_adresse_inconnue_oublie_l_ancienne(tmp_path):
     assert erreur.value.details == {"adresses": [99]}
     assert planification.demande is None
     assert coursier.livraisons == []
+
+
+def test_livraisons_non_assignees(tmp_path):
+    planification = Planification(carte())
+    demande = planification.charger_demandes(fichier_demandes(tmp_path))
+    # Deuxième livraison ajoutée à la main, pour en avoir une de chaque sorte.
+    demande.livraisons.append(replace(demande.livraisons[0], id=2))
+    avec_un_coursier(planification).livraisons = [demande.livraisons[0]]
+    assert planification.livraisons_non_assignees() == [demande.livraisons[1]]
+
+
+def test_livraisons_non_assignees_sans_demande():
+    with pytest.raises(LivraisonsNonChargees):
+        Planification(carte()).livraisons_non_assignees()
