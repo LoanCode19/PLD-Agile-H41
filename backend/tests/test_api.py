@@ -1,5 +1,6 @@
 """Tests de l'API : upload de la carte et des livraisons, calcul de la tournée."""
 
+import inspect
 from pathlib import Path
 
 import pytest
@@ -515,3 +516,9 @@ class TestGeocode:
             "ADRESSE_NON_TROUVEE",
         )
 
+
+@pytest.mark.parametrize("route", [api.upload_carte, api.upload_livraisons])
+def test_upload_ne_bloque_pas_le_serveur(route):
+    # Une route async qui lit un gros XML figerait tout le serveur : ces
+    # routes doivent rester en def pour tourner dans un thread à part.
+    assert not inspect.iscoroutinefunction(route)

@@ -263,13 +263,16 @@ async function envoyerAssignations({ calculer = true } = {}) {
   const assignations = lireAssignations(zoneLivraisons);
   const route = calculer ? 'assignLivraisons' : 'assignLivraisonsSansTournee';
   await appelerApi(`${API}/deleteAllLivraisonsForCoursiers`, { method: 'DELETE' });
-  for (const [idCoursier, idsLivraisons] of assignations) {
-    await appelerApi(`${API}/coursiers/${idCoursier}/${route}`, {
+  // Toutes les requêtes partent en même temps : chaque tournée est limitée
+  // à ~10 s côté backend, donc l'attente totale reste d'environ 10 s quel
+  // que soit le nombre de coursiers (au lieu de 10 s par coursier).
+  await Promise.all([...assignations].map(([idCoursier, idsLivraisons]) =>
+    appelerApi(`${API}/coursiers/${idCoursier}/${route}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(idsLivraisons)
-    });
-  }
+    })
+  ));
   return assignations;
 }
 
