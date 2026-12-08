@@ -306,7 +306,8 @@ async function assignerAutomatiquement() {
     // et masqueraient les nouvelles assignations du backend.
     zoneLivraisons.replaceChildren();
     afficherLivraisons(coursiers);
-    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    // Garde sur la carte les tournées encore valides et les points sans tournée.
+    await redessinerTournees(coursiers);
     afficherStatut('Livraisons assignées automatiquement. Calculez les tournées.', 'ok');
   } catch (e) {
     afficherErreur(e, statut);
