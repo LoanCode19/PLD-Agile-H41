@@ -49,6 +49,10 @@ class Planification:
         if id not in self.coursiers:
             raise CoursierInconnu(id)
         return self.coursiers[id]
+    def supprimer_coursier(self, id: int) -> None:
+        """Supprime un coursier sans supprimer ses livraisons."""
+        self.coursier(id)
+        del self.coursiers[id]
 
     def charger_demandes(self, fichier: str | Path) -> DemandeLivraisons:
         """Charge un fichier XML de demandes. Les livraisons et la tournée de

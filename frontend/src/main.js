@@ -285,6 +285,65 @@ async function supprimerLivraison(id) {
     boutonSauvegarderPlanification.disabled = !demandeCourante;
   }
 }
+async function supprimerCoursier(id) {
+  if (
+    suppressionEnCours ||
+    (demandeCourante && boutonTournees.disabled)
+  ) return;
+
+  if (!window.confirm(`Supprimer le coursier ${id} ?`)) {
+    return;
+  }
+
+  suppressionEnCours = true;
+  boutonTournees.disabled = true;
+  boutonAssignerAuto.disabled = true;
+  boutonSauvegarderPlanification.disabled = true;
+
+  let supprime = false;
+
+  try {
+    await appelerApi(`${API}/coursiers/${id}`, {
+      method: 'DELETE'
+    });
+
+    supprime = true;
+
+    if (demandeCourante) {
+      effacerTournee();
+    }
+
+    if (!(await livreurs.recharger())) {
+      throw new Error('Impossible de relire les coursiers.');
+    }
+
+    if (demandeCourante) {
+      await redessinerTournees(coursiersCourants);
+    }
+
+    afficherStatut(
+      'Coursier supprimé. Ses livraisons ne sont plus assignées.',
+      'ok'
+    );
+
+  } catch (e) {
+    if (supprime) {
+      afficherStatut(
+        `Coursier supprimé, mais actualisation impossible : ${e.message}`,
+        'erreur'
+      );
+    } else {
+      afficherErreur(e, statut);
+    }
+
+  } finally {
+    suppressionEnCours = false;
+    boutonTournees.disabled = !demandeCourante;
+    boutonSauvegarderPlanification.disabled = !demandeCourante;
+    boutonAssignerAuto.disabled =
+      !demandeCourante || coursiersCourants.length === 0;
+  }
+}
 // Assigne les livraisons : celles choisies à la main dans le front sont gardées,
 // les autres sont réparties entre les coursiers affichés pour que le dernier
 // rentre le plus tôt possible. Le backend renvoie les coursiers avec leurs
@@ -527,6 +586,7 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 const livreurs = setupLivreurs(document.getElementById('livreurs'), {
   onChange: afficherLivraisons,
   onActualiser: synchroniser,
+  onDelete: supprimerCoursier,
 });
 
 // Ajout manuel d'une livraison : le backend renvoie la demande complétée.
