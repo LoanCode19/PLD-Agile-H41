@@ -22,6 +22,7 @@ from routeGraph.routeGraph import RouteGraph
 from shortestPath.shortestPathFinder import (
     HEURE_MAX_RETOUR,
     VITESSE_LIVREUR,
+    CalculTropLong,
     ShortestPathFinder,
 )
 from tournee.tournee import Passage, TypeArret
@@ -269,3 +270,54 @@ def test_calculer_tournee_signale_le_depassement_sans_lever():
     tournee = ShortestPathFinder(GRAPHE, demande).calculer_tournee()
     assert tournee.depasse_heure_max
     assert tournee.heure_retour > HEURE_MAX_RETOUR
+
+
+# Limite de temps de Held-Karp
+
+
+def test_held_karp_leve_calcul_trop_long_si_echeance_depassee():
+    demande = DemandeLivraisons(1, HEURE_DEPART, CAS["cinq livraisons"])
+    finder = ShortestPathFinder(GRAPHE, demande)
+    with pytest.raises(CalculTropLong):
+        finder.held_karp(echeance=time.monotonic() - 1)
+
+
+def test_held_karp_sans_echeance_inchange():
+    demande = DemandeLivraisons(1, HEURE_DEPART, CAS["cinq livraisons"])
+    finder = ShortestPathFinder(GRAPHE, demande)
+    _, horaires = finder.held_karp(echeance=None)
+    assert horaires[-1][0] == pytest.approx(heure_retour_force_brute(finder))
+
+
+def test_calculer_tournee_garde_l_approximation_si_trop_long(tmp_path):
+    # myDeliverRequest : le plus proche voisin y est ~30 % plus long que
+    # l'optimum, on voit donc bien quel résultat a été gardé.
+    finder = ShortestPathFinder(
+        charger_plan("grandPlan.xml"), charger_demande("myDeliverRequest.xml", tmp_path)
+    )
+    _, horaires_approx = finder.plus_proche_voisin()
+    _, horaires_exact = finder.held_karp()
+    assert horaires_approx[-1][0] > horaires_exact[-1][0]
+
+    tournee = finder.calculer_tournee(delai=0)
+
+    assert tournee.heure_retour == pytest.approx(horaires_approx[-1][0])
+    assert tournee.arrets[0].type == TypeArret.ENTREPOT
+    assert tournee.arrets[-1].type == TypeArret.ENTREPOT
+    assert suit_les_troncons(finder.graph, tournee.chemin)
+
+
+def test_calculer_tournee_s_arrete_au_bout_du_delai(tmp_path):
+    # 12 livraisons : Held-Karp complet prend ~1 min (cf. benchmarks).
+    finder = ShortestPathFinder(
+        charger_plan("grandPlan.xml"), charger_demande("demandeGrand12Lent.xml", tmp_path)
+    )
+    delai = 0.5
+
+    debut = time.perf_counter()
+    tournee = finder.calculer_tournee(delai=delai)
+    duree = time.perf_counter() - debut
+
+    print(f"\nGrand12Lent, délai {delai} s : rendu en {duree:.2f} s")
+    assert duree < delai + 0.5  # marge pour le plus proche voisin et le chemin
+    assert len(tournee.arrets) == 2 * len(finder.livraisons) + 2

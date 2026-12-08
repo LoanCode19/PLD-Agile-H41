@@ -171,8 +171,10 @@ def geocode_node(adresse: AdresseTexte):
     return node_de_adresse(adresse, planification_avec_carte().carte.nodes)
 
 
+# Pas d'async : la lecture du XML bloque, et dans une route async elle
+# figerait tout le serveur. En def, FastAPI la lance dans un thread à part.
 @app.post("/api/upload-carte")
-async def upload_carte(file: UploadFile = File(...)):
+def upload_carte(file: UploadFile = File(...)):
     """Charge une nouvelle carte. Les livraisons et les coursiers déjà
     chargés sont oubliés. Si la carte est invalide, l'ancienne est conservée."""
     global planification
@@ -182,7 +184,7 @@ async def upload_carte(file: UploadFile = File(...)):
 
 
 @app.post("/api/upload-livraisons", response_model=DemandeLivraisons)
-async def upload_livraisons(file: UploadFile = File(...)):
+def upload_livraisons(file: UploadFile = File(...)):
     """Charge une demande de livraisons sur la carte déjà chargée.
     Si le fichier est invalide, plus aucune livraison n'est chargée."""
     p = planification_avec_carte()
