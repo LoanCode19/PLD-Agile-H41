@@ -244,6 +244,45 @@ class TestAssignationSansTournee:
         assert [l.id for l in api.planification.coursiers[1].livraisons] == [1]
 
 
+class TestAutomaticAssign:
+    def test_repartit_les_livraisons_entre_les_coursiers(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/add-coursiers", json=[{"prenom": "Paul", "nom": "Martin"}])
+        reponse = client.post("/api/automatic_assign", json=[{"id": 1}, {"id": 2}])
+        assert reponse.status_code == 200
+        coursiers = reponse.json()
+        assert [c["id"] for c in coursiers] == [1, 2]
+        assert sum(len(c["livraisons"]) for c in coursiers) == 1
+        assert all(c["tournee"] is None for c in coursiers)
+
+    def test_aucun_coursier(self, client_avec_livraisons):
+        reponse = client_avec_livraisons.post("/api/automatic_assign", json=[])
+        erreur(reponse, 400, "AUCUN_COURSIER")
+
+    def test_coursier_inconnu(self, client_avec_livraisons):
+        ajouter_coursier(client_avec_livraisons)
+        reponse = client_avec_livraisons.post("/api/automatic_assign", json=[{"id": 42}])
+        assert erreur(reponse, 404, "COURSIER_INCONNU")["details"] == {"coursier": 42}
+
+    def test_sans_livraisons_chargees(self, client_avec_carte):
+        ajouter_coursier(client_avec_carte)
+        reponse = client_avec_carte.post("/api/automatic_assign", json=[{"id": 1}])
+        erreur(reponse, 409, "LIVRAISONS_NON_CHARGEES")
+
+    def test_repartition_equilibree_et_sans_doublon(self):
+        from planification.planification import Planification
+        from coursier.coursier import Coursier
+
+        p = Planification(carte=None)
+        p.coursiers = {i: Coursier(id=i) for i in (1, 2, 3)}
+        p.demande = type("Demande", (), {"livraisons": list(range(10))})()
+        p.assigner_aleatoirement([1, 2, 3])
+        tailles = sorted(len(p.coursiers[i].livraisons) for i in (1, 2, 3))
+        assert tailles == [3, 3, 4]
+        assigne = [l for c in p.coursiers.values() for l in c.livraisons]
+        assert sorted(assigne) == list(range(10))
+
+
 class TestAjoutLivraison:
     # Adresses de petitPlan (voir demandePetit1.xml).
     ENTREPOT = 342873658

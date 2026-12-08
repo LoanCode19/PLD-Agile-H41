@@ -129,6 +129,16 @@ class CoursierInconnu(ErreurMetier):
         )
 
 
+class AucunCoursier(ErreurMetier):
+    """Une assignation automatique demande au moins un coursier."""
+
+    code = "AUCUN_COURSIER"
+    status = 400
+
+    def __init__(self):
+        super().__init__("Aucun coursier à qui assigner les livraisons")
+
+
 class LivraisonsInconnues(ErreurMetier):
     code = "LIVRAISONS_INCONNUES"
     status = 404

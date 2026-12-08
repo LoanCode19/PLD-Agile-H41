@@ -6,11 +6,13 @@ Les livraisons de la demande ne sont assignées à aucun coursier au
 chargement : c'est l'API (route assignLivraisons) qui les répartit.
 """
 
+import random
 from pathlib import Path
 
 from coursier.coursier import Coursier
 from erreurs import (
     AdressesInconnues,
+    AucunCoursier,
     AucuneLivraisonAssignee,
     CoursierInconnu,
     LivraisonsNonChargees,
@@ -83,6 +85,32 @@ class Planification:
         inconnues = [a for a in adresses if a not in self.carte]
         if inconnues:
             raise AdressesInconnues(inconnues)
+
+    def assigner_aleatoirement(self, ids: list[int]) -> None:
+        """Répartit au hasard toutes les livraisons de la demande entre les
+        coursiers d'ids donnés, à peu près équitablement (écart d'au plus une
+        livraison). Les assignations et tournées précédentes sont remplacées
+        pour tous les coursiers ; les tournées ne sont pas recalculées.
+
+        Raises:
+            AucunCoursier: aucun id donné.
+            CoursierInconnu: un id ne correspond à aucun coursier.
+            LivraisonsNonChargees: aucune demande chargée.
+        """
+        if self.demande is None:
+            raise LivraisonsNonChargees()
+        if not ids:
+            raise AucunCoursier()
+        choisis = [self.coursier(i) for i in dict.fromkeys(ids)]
+
+        livraisons = list(self.demande.livraisons)
+        random.shuffle(livraisons)
+        for coursier in self.coursiers.values():
+            coursier.livraisons = []
+            coursier.tournee = None
+        # Distribution à tour de rôle après mélange : répartition aléatoire et équilibrée.
+        for index, livraison in enumerate(livraisons):
+            choisis[index % len(choisis)].livraisons.append(livraison)
 
     def calculer_tournee(self, id: int) -> Tournee:
         """Calcule la tournée du coursier pour les livraisons qui lui sont

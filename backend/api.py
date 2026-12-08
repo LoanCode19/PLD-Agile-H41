@@ -300,6 +300,18 @@ def assignLivraisonsSansTournee(id: int, livraisons: list[int]):
     return coursier
 
 
+@app.post("/api/automatic_assign", response_model=list[Coursier])
+def automatic_assign(coursiers: list[Coursier]):
+    """Répartit au hasard toutes les livraisons de la demande entre les
+    coursiers envoyés (ceux du front, identifiés par leur id). Renvoie tous
+    les coursiers avec leurs livraisons ; les tournées sont remises à null,
+    à calculer ensuite."""
+    p = planification_avec_carte()
+    demande_chargee(p)
+    p.assigner_aleatoirement([c.id for c in coursiers])
+    return list(p.coursiers.values())
+
+
 @app.delete("/api/deleteAllLivraisonsForCoursiers")
 def deleteAllLivraisons():
     """Retire les livraisons (et donc la tournée) de tous les coursiers."""
