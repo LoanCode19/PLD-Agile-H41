@@ -188,16 +188,21 @@ function afficherLivraisons(coursiers) {
   if (demandeCourante) displayLivraisons(demandeCourante, coursiers, zoneLivraisons);
 }
 
-// Assigne au hasard toutes les livraisons entre les coursiers affichés. Le
-// backend renvoie les coursiers avec leurs nouvelles livraisons ; les tournées
-// ne sont pas calculées (bouton « Calculer les tournées »).
+// Assigne les livraisons : celles choisies à la main dans le front sont gardées,
+// les autres sont réparties au hasard entre les coursiers affichés. Le backend
+// renvoie les coursiers avec leurs livraisons ; les tournées ne sont pas
+// calculées (bouton « Calculer les tournées »).
 async function assignerAutomatiquement() {
   boutonAssignerAuto.disabled = true;
   try {
+    const corps = {
+      coursiers: coursiersCourants.map(({ id, nom, prenom }) => ({ id, nom, prenom })),
+      assignees: Object.fromEntries(lireAssignations(zoneLivraisons))
+    };
     const coursiers = await appelerApi(`${API}/automatic_assign`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(coursiersCourants.map(({ id, nom, prenom }) => ({ id, nom, prenom })))
+      body: JSON.stringify(corps)
     });
     effacerTournee();
     // Vider la liste : sinon les anciens choix (dont « Non assignée ») seraient conservés

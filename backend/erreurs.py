@@ -149,6 +149,19 @@ class LivraisonsInconnues(ErreurMetier):
         )
 
 
+class LivraisonEnDouble(ErreurMetier):
+    """Une même livraison est assignée à plusieurs coursiers."""
+
+    code = "LIVRAISON_EN_DOUBLE"
+    status = 400
+
+    def __init__(self, ids: list[int]):
+        super().__init__(
+            f"Livraisons assignées à plusieurs coursiers : {ids}",
+            details={"livraisons": ids},
+        )
+
+
 # --- Calcul ------------------------------------------------------------------
 
 class TourneeImpossible(ErreurMetier):

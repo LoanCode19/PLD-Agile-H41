@@ -21,7 +21,7 @@ from fastapi.responses import JSONResponse, Response
 from geolocalisation.geolocalisation import PointGeocode, geocoder, node_de_adresse
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison
 from planification.planification import Planification
-from pydantic import StringConstraints
+from pydantic import BaseModel, Field, StringConstraints
 from routeGraph.routeGraph import Node, RouteGraph
 from sauvegarde import sauvegarde
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -144,6 +144,17 @@ AdresseTexte = Annotated[
     StringConstraints(strip_whitespace=True, min_length=1),
     Query(description="Adresse à géocoder"),
 ]
+
+
+class AssignationAutomatique(BaseModel):
+    """Corps de POST /api/automatic_assign.
+
+    coursiers : les coursiers du front (identifiés par leur id).
+    assignees : livraisons déjà assignées à la main, id de coursier -> ids de livraisons.
+    """
+
+    coursiers: list[Coursier]
+    assignees: dict[int, list[int]] = Field(default_factory=dict)
 
 
 @app.get("/api/geocode", response_model=PointGeocode)
@@ -301,14 +312,16 @@ def assignLivraisonsSansTournee(id: int, livraisons: list[int]):
 
 
 @app.post("/api/automatic_assign", response_model=list[Coursier])
-def automatic_assign(coursiers: list[Coursier]):
-    """Répartit au hasard toutes les livraisons de la demande entre les
-    coursiers envoyés (ceux du front, identifiés par leur id). Renvoie tous
-    les coursiers avec leurs livraisons ; les tournées sont remises à null,
-    à calculer ensuite."""
+def automatic_assign(corps: AssignationAutomatique):
+    """Assigne automatiquement les livraisons de la demande.
+
+    Les livraisons de `assignees` (id de coursier -> ids de livraisons) sont
+    d'abord assignées telles quelles. Les autres livraisons sont réparties au
+    hasard entre les coursiers de `coursiers`. Renvoie tous les coursiers avec
+    leurs livraisons ; les tournées modifiées sont remises à null, à calculer
+    ensuite."""
     p = planification_avec_carte()
-    demande_chargee(p)
-    p.assigner_aleatoirement([c.id for c in coursiers])
+    p.assigner_automatiquement([c.id for c in corps.coursiers], corps.assignees)
     return list(p.coursiers.values())
 
 

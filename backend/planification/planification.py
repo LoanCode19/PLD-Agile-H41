@@ -15,6 +15,8 @@ from erreurs import (
     AucunCoursier,
     AucuneLivraisonAssignee,
     CoursierInconnu,
+    LivraisonEnDouble,
+    LivraisonsInconnues,
     LivraisonsNonChargees,
 )
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison, charger_livraisons
@@ -86,31 +88,62 @@ class Planification:
         if inconnues:
             raise AdressesInconnues(inconnues)
 
-    def assigner_aleatoirement(self, ids: list[int]) -> None:
-        """Répartit au hasard toutes les livraisons de la demande entre les
-        coursiers d'ids donnés, à peu près équitablement (écart d'au plus une
-        livraison). Les assignations et tournées précédentes sont remplacées
-        pour tous les coursiers ; les tournées ne sont pas recalculées.
+    def assigner_automatiquement(
+        self, ids: list[int], assignees: dict[int, list[int]]
+    ) -> None:
+        """Assigne d'abord les livraisons données à la main (assignees : id de
+        coursier -> ids de livraisons), puis répartit au hasard les autres
+        livraisons de la demande entre les coursiers d'ids donnés. Chaque
+        livraison libre va au coursier choisi qui en a le moins.
+
+        Les coursiers absents de assignees perdent leurs livraisons précédentes
+        (le front est la source de vérité). Toute tournée d'un coursier dont
+        les livraisons changent est remise à null, sans être recalculée.
+        Si une erreur survient, rien n'est modifié.
 
         Raises:
-            AucunCoursier: aucun id donné.
-            CoursierInconnu: un id ne correspond à aucun coursier.
             LivraisonsNonChargees: aucune demande chargée.
+            AucunCoursier: aucun coursier choisi alors qu'il reste des livraisons
+                libres à répartir.
+            CoursierInconnu: un id de coursier n'existe pas.
+            LivraisonsInconnues: un id de livraison n'existe pas dans la demande.
+            LivraisonEnDouble: une livraison est donnée à plusieurs coursiers.
         """
         if self.demande is None:
             raise LivraisonsNonChargees()
-        if not ids:
-            raise AucunCoursier()
         choisis = [self.coursier(i) for i in dict.fromkeys(ids)]
 
-        livraisons = list(self.demande.livraisons)
-        random.shuffle(livraisons)
-        for coursier in self.coursiers.values():
-            coursier.livraisons = []
-            coursier.tournee = None
-        # Distribution à tour de rôle après mélange : répartition aléatoire et équilibrée.
-        for index, livraison in enumerate(livraisons):
-            choisis[index % len(choisis)].livraisons.append(livraison)
+        par_id = {l.id: l for l in self.demande.livraisons}
+        inconnues = [i for ids_l in assignees.values() for i in ids_l if i not in par_id]
+        if inconnues:
+            raise LivraisonsInconnues(inconnues)
+        for id_coursier in assignees:
+            self.coursier(id_coursier)  # CoursierInconnu si absent
+
+        manuelles = [i for ids_l in assignees.values() for i in ids_l]
+        doublons = sorted({i for i in manuelles if manuelles.count(i) > 1})
+        if doublons:
+            raise LivraisonEnDouble(doublons)
+
+        deja_assignees = set(manuelles)
+        libres = [l for l in self.demande.livraisons if l.id not in deja_assignees]
+        if libres and not choisis:
+            raise AucunCoursier()
+
+        # Calcul complet avant toute modification : en cas d'erreur, rien ne bouge.
+        nouvelles = {
+            id_c: [par_id[i] for i in assignees.get(id_c, [])]
+            for id_c in self.coursiers
+        }
+        random.shuffle(libres)
+        for livraison in libres:
+            cible = min(choisis, key=lambda c: len(nouvelles[c.id]))
+            nouvelles[cible.id].append(livraison)
+
+        for id_c, coursier in self.coursiers.items():
+            if [l.id for l in nouvelles[id_c]] != [l.id for l in coursier.livraisons]:
+                coursier.livraisons = nouvelles[id_c]
+                coursier.tournee = None
 
     def calculer_tournee(self, id: int) -> Tournee:
         """Calcule la tournée du coursier pour les livraisons qui lui sont
