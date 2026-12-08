@@ -1,6 +1,7 @@
 import './displayLivreurs.css';
 import { API, appelerApi } from './api.js';
 import { couleurCoursier } from './couleurs.js';
+import { creerBoutonSupprimer } from './boutonSupprimer.js';
 
 // Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
 // et, en bas, un formulaire pour en ajouter un.
@@ -75,16 +76,8 @@ export function setupLivreurs(zone, { onChange, onActualiser, onDelete } = {}) {
       id.textContent = `#${String(coursier.id).padStart(4, '0')}`;
       texte.append(name, id);
 
-      const supprimer = document.createElement('button');
-      supprimer.type = 'button';
-      supprimer.className = 'liv-supprimer';
-      supprimer.textContent = '×';
-      supprimer.title = `Supprimer le coursier ${nomComplet}`;
-      supprimer.setAttribute('aria-label', supprimer.title);
-
-      supprimer.addEventListener('click', () => {
-        onDelete(coursier.id);
-      });
+      const supprimer = creerBoutonSupprimer(
+        `Supprimer le coursier ${nomComplet || coursier.id}`, () => onDelete(coursier.id));
 
       row.append(initiales, texte, supprimer);
       livreurTable.appendChild(row);

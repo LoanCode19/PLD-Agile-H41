@@ -1,4 +1,5 @@
 import { GRIS, couleurCoursier } from './couleurs.js';
+import { creerBoutonSupprimer } from './boutonSupprimer.js';
 
 // Heure à partir de secondes après minuit ; au-delà de 24h, indique le jour (J+n).
 export function formatTime(seconds) {
@@ -181,16 +182,8 @@ export function displayLivraisons(data, coursiers, zone, onDelete) {
     select.value = coursiers.some(c => c.id === choisi) ? String(choisi) : '';
     select.addEventListener('change', appliquerFiltre);
 
-    const supprimer = document.createElement('button');
-    supprimer.type = 'button';
-    supprimer.className = 'liv-supprimer';
-    supprimer.textContent = '×';
-    supprimer.title = `Supprimer la livraison ${livraison.id}`;
-    supprimer.setAttribute('aria-label', supprimer.title);
-
-    supprimer.addEventListener('click', () => {
-      onDelete(livraison.id);
-    });
+    const supprimer = creerBoutonSupprimer(
+      `Supprimer la livraison ${livraison.id}`, () => onDelete(livraison.id));
 
     item.append(numero, points, select, supprimer);
     list.appendChild(item);

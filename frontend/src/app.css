@@ -262,17 +262,15 @@ button, select, input { font: inherit; }
 .recherche input { flex: 1; min-width: 0; width: auto; }
 .recherche .bouton-secondaire { flex: none; width: 36px; padding: 0; justify-content: center; }
 
-.liv-supprimer {
-  width: 30px;
-  height: 34px;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  background: #fff;
-  color: #b91c1c;
-  font-size: 20px;
+/* Bouton corbeille (livraisons, livreurs) : discret au repos, rouge au survol. */
+.bouton-supprimer {
+  width: 30px; height: 30px; flex: none; padding: 0;
+  border: 0; border-radius: 8px;
+  background: transparent; color: #94a3b8;
+  display: flex; align-items: center; justify-content: center;
   cursor: pointer;
+  transition: background-color .15s, color .15s, transform .1s;
 }
-
-.liv-supprimer:hover {
-  background: #fef2f2;
-}
+.bouton-supprimer:hover { background: #fee2e2; color: #dc2626; }
+.bouton-supprimer:active { transform: scale(.92); }
+.bouton-supprimer:focus-visible { outline: 2px solid #fca5a5; outline-offset: 1px; color: #dc2626; }
