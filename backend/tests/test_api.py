@@ -258,11 +258,19 @@ class TestAssignationSansTournee:
         assert [l["id"] for l in reponse.json()["livraisons"]] == [1]
         assert reponse.json()["tournee"] is None
 
-    def test_remet_la_tournee_a_null(self, client_avec_livraisons):
+    def test_garde_la_tournee_si_memes_livraisons(self, client_avec_livraisons):
+        # Cas de l'export : les tournées calculées doivent survivre.
         client = ajouter_coursier(client_avec_livraisons)
         client.post("/api/coursiers/1/assignLivraisons", json=[1])
         assert api.planification.coursiers[1].tournee is not None
         client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[1])
+        assert api.planification.coursiers[1].tournee is not None
+
+    def test_remet_la_tournee_a_null_si_livraisons_changent(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/coursiers/1/assignLivraisons", json=[1])
+        client.post("/api/coursiers/1/assignLivraisonsSansTournee", json=[])
+        assert api.planification.coursiers[1].livraisons == []
         assert api.planification.coursiers[1].tournee is None
 
     def test_coursier_inconnu(self, client_avec_livraisons):

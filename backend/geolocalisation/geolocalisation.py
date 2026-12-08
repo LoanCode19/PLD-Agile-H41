@@ -34,6 +34,12 @@ class PointGeocode:
 def geocoder(adresse: str) -> PointGeocode:
     """Géocode une adresse avec Nominatim (premier résultat seulement).
 
+    Args:
+        adresse: adresse en texte libre (ex : "Gare Part-Dieu, Lyon").
+
+    Returns:
+        Le point trouvé (coordonnées, nom complet, type, importance).
+
     Raises:
         AdresseNonTrouvee: Nominatim ne trouve pas l'adresse.
         ServiceGeocodeIndisponible: Nominatim injoignable ou réponse invalide.
@@ -77,7 +83,12 @@ def geocoder(adresse: str) -> PointGeocode:
 
 
 def _distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
-    """Distance en mètres entre deux points (latitude, longitude)."""
+    """Renvoie la distance en mètres entre les points (lat1, lon1) et
+    (lat2, lon2), en degrés.
+
+    Formule de haversine : distance « à vol d'oiseau » sur la sphère
+    terrestre, précise à quelques mètres près à l'échelle d'une ville.
+    """
     phi1 = math.radians(lat1)
     phi2 = math.radians(lat2)
     d_phi = math.radians(lat2 - lat1)
@@ -116,8 +127,12 @@ def findClosestCorner(
 
 
 def node_de_adresse(adresse: str, nodes: dict[int, Node]) -> Node:
-    """Intersection de la carte la plus proche d'une adresse texte
+    """Renvoie l'intersection de la carte la plus proche d'une adresse texte
     (géocodée avec Nominatim).
+
+    Args:
+        adresse: adresse en texte libre.
+        nodes: intersections de la carte (``carte.nodes``).
 
     Raises:
         AdresseNonTrouvee, ServiceGeocodeIndisponible: voir ``geocoder``.

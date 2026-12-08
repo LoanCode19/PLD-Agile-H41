@@ -100,6 +100,11 @@ button, select, input { font: inherit; }
 /* Le <input type=file> est caché : c'est son <label> qui sert de bouton. */
 .bouton-secondaire input { display: none; }
 .bouton-secondaire:focus-within { outline: 2px solid #93c5fd; }
+/* Champ fichier désactivé (pendant un calcul) : son <label> paraît inactif. */
+.etape-bouton:has(input:disabled),
+.bouton-secondaire:has(input:disabled) { opacity: .5; cursor: not-allowed; pointer-events: none; }
+/* Pendant un calcul, les corbeilles sont inactives (voir verrouillerPendantCalcul). */
+.calcul-en-cours .bouton-supprimer { opacity: .35; cursor: not-allowed; pointer-events: none; }
 
 /* Deux lignes au plus : le texte complet reste dans le title. */
 #statut {
@@ -257,22 +262,58 @@ button, select, input { font: inherit; }
 .duree span { font-weight: 500; color: #475569; }
 .duree span:not(:last-child) { margin-right: 6px; }
 
-/* Recherche d'adresse texte (géocodage), sous chaque adresse : champ + loupe. */
+/* Recherche d'adresse texte (géocodage) : champ + loupe, une adresse par ligne. */
 .recherche { display: flex; gap: 4px; }
 .recherche input { flex: 1; min-width: 0; width: auto; }
 .recherche .bouton-secondaire { flex: none; width: 36px; padding: 0; justify-content: center; }
+/* Intersection trouvée pour l'adresse saisie. */
+.adresse-trouvee { font-size: 12px; font-weight: 600; color: #15803d; }
+.adresse-trouvee[hidden] { display: none; }
 
-.liv-supprimer {
-  width: 30px;
-  height: 34px;
-  border: 1px solid #fecaca;
-  border-radius: 8px;
-  background: #fff;
-  color: #b91c1c;
-  font-size: 20px;
+/* ===== Assignation automatique : action principale du panneau Livraisons =====
+   Fixée sous la liste ; le texte dessous dit pourquoi le bouton est inactif. */
+.assign-auto {
+  flex: none; padding: 12px 18px 14px;
+  border-top: 1px solid #f1f5f9; background: #fff;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.bouton-assigner {
+  position: relative; height: 42px; width: 100%;
+  display: flex; align-items: center; gap: 10px; padding: 0 10px 0 12px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  background: linear-gradient(135deg, #2563eb, #4f46e5);
+  color: #fff; font-size: 14px; font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .12), 0 4px 12px -4px rgba(79, 70, 229, .5);
+  transition: filter .15s, box-shadow .15s, transform .1s;
+}
+.bouton-assigner:hover:not(:disabled) {
+  filter: brightness(1.08);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .12), 0 8px 18px -6px rgba(79, 70, 229, .6);
+}
+.bouton-assigner:active:not(:disabled) { transform: translateY(1px) scale(.99); }
+.bouton-assigner:focus-visible { outline: 2px solid #a5b4fc; outline-offset: 2px; }
+.bouton-assigner:disabled {
+  background: #f1f5f9; color: #94a3b8; box-shadow: none; cursor: not-allowed;
+}
+.bouton-assigner-icone {
+  width: 28px; height: 28px; flex: none; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, .18);
+}
+.bouton-assigner:disabled .bouton-assigner-icone { background: #e2e8f0; }
+.bouton-assigner-libelle { flex: 1; text-align: left; }
+.assign-auto-aide:empty { display: none; }
+.assign-auto-aide { margin: 0; font-size: 12px; line-height: 1.4; color: #64748b; }
+
+/* Bouton corbeille (livraisons, livreurs) : discret au repos, rouge au survol. */
+.bouton-supprimer {
+  width: 30px; height: 30px; flex: none; padding: 0;
+  border: 0; border-radius: 8px;
+  background: transparent; color: #94a3b8;
+  display: flex; align-items: center; justify-content: center;
   cursor: pointer;
+  transition: background-color .15s, color .15s, transform .1s;
 }
-
-.liv-supprimer:hover {
-  background: #fef2f2;
-}
+.bouton-supprimer:hover { background: #fee2e2; color: #dc2626; }
+.bouton-supprimer:active { transform: scale(.92); }
+.bouton-supprimer:focus-visible { outline: 2px solid #fca5a5; outline-offset: 1px; color: #dc2626; }

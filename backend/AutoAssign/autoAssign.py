@@ -33,6 +33,8 @@ def _meilleure_insertion(
     après lui.
 
     Args:
+        ordre: tournée provisoire (indices d'arrêts, de 0 à 0).
+        p, l: indices d'arrêt de l'enlèvement et de la livraison à insérer.
         D: distances (m) entre arrêts, sans inf.
 
     Returns:
@@ -57,7 +59,9 @@ def _inserer(
     charge: Charge, k: int, finder: ShortestPathFinder, D: list[list[float]]
 ) -> None:
     """Ajoute la livraison finder.livraisons[k] au meilleur endroit de la
-    tournée provisoire. Modifie charge (ordre et durée)."""
+    tournée provisoire `charge`, en modifiant son ordre et sa durée.
+    `D` : distances (m) entre arrêts. Ne renvoie rien."""
+    # Indices d'arrêt de l'enlèvement et de la livraison k (voir finder.arrets).
     p, l = 2 * k + 1, 2 * k + 2
     detour, i, j = _meilleure_insertion(charge.ordre, p, l, D)
     # l avant p : insérer p d'abord décalerait le trou j.
@@ -70,8 +74,9 @@ def _inserer(
 def _duree_avec(
     charge: Charge, k: int, finder: ShortestPathFinder, D: list[list[float]]
 ) -> float:
-    """Durée (s) qu'aurait la tournée avec la livraison finder.livraisons[k]
-    en plus. Ne modifie pas charge : sert à comparer les coursiers."""
+    """Renvoie la durée (s) qu'aurait la tournée `charge` avec la livraison
+    finder.livraisons[k] en plus (`D` : distances entre arrêts). Ne modifie
+    pas charge : sert à comparer les coursiers."""
     p, l = 2 * k + 1, 2 * k + 2
     detour, _, _ = _meilleure_insertion(charge.ordre, p, l, D)
     temps_sur_place = finder._duree_service(p) + finder._duree_service(l)
@@ -81,10 +86,12 @@ def _duree_avec(
 def _trier_par_duree(
     numeros: list[int], finder: ShortestPathFinder, D: list[list[float]]
 ) -> list[int]:
-    """Numéros de livraisons triés de la plus longue à la plus courte (durée
-    d'une tournée qui ne ferait que cette livraison)."""
+    """Renvoie les `numeros` de livraisons (indices dans finder.livraisons)
+    triés de la plus longue à la plus courte (durée d'une tournée qui ne
+    ferait que cette livraison)."""
 
     def duree_seule(k: int) -> float:
+        """Durée (s) d'une tournée qui ne ferait que la livraison k."""
         return _duree_avec(Charge(), k, finder, D)
 
     return sorted(numeros, key=duree_seule, reverse=True)
@@ -93,11 +100,13 @@ def _trier_par_duree(
 def _choisir_coursier(
     charges: dict[int, Charge], k: int, finder: ShortestPathFinder, D: list[list[float]]
 ) -> int:
-    """Id du coursier qui aurait la tournée la moins longue avec la livraison
-    finder.livraisons[k] en plus (le premier en cas d'égalité)."""
+    """Renvoie l'id du coursier qui aurait la tournée la moins longue avec la
+    livraison finder.livraisons[k] en plus (le premier en cas d'égalité).
+    `charges` : tournée provisoire de chaque coursier, par id."""
     durees = {}
     for id_coursier, charge in charges.items():
         durees[id_coursier] = _duree_avec(charge, k, finder, D)
+    # Clé (id du coursier) dont la durée est la plus petite.
     return min(durees, key=durees.__getitem__)
 
 
@@ -110,6 +119,11 @@ def repartir(
     De la plus longue à la plus courte, chaque livraison va au coursier qui
     aurait la tournée la moins longue avec elle. Les livraisons déjà assignées
     ne bougent pas, mais comptent dans la durée de leur coursier.
+
+    Args:
+        carte: le plan de la ville.
+        demande: entrepôt, heure de départ et toutes les livraisons à faire.
+        coursiers: coursiers disponibles, avec leurs livraisons déjà assignées.
 
     Returns:
         {id du coursier: livraisons à lui ajouter}. Les coursiers ne sont pas

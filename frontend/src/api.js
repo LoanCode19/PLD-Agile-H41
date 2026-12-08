@@ -7,7 +7,13 @@
 
 export const API = 'http://localhost:8080/api';
 
+/** Erreur renvoyée par l'API (ou réseau injoignable : code 'RESEAU'). */
 export class ErreurApi extends Error {
+  /**
+   * @param {string} code code métier (ex : 'CARTE_NON_CHARGEE')
+   * @param {string} message texte affichable tel quel
+   * @param {object} [details] données complémentaires du backend
+   */
   constructor(code, message, details = {}) {
     super(message);
     this.code = code;
@@ -15,6 +21,13 @@ export class ErreurApi extends Error {
   }
 }
 
+/**
+ * Appelle l'API et renvoie sa réponse JSON.
+ * @param {string} url
+ * @param {RequestInit} [options] options de fetch (méthode, corps...)
+ * @returns {Promise<any>} le JSON de la réponse (null si elle est vide)
+ * @throws {ErreurApi} si le backend est injoignable ou répond une erreur
+ */
 export async function appelerApi(url, options = {}) {
   let response;
   try {
@@ -35,8 +48,14 @@ export async function appelerApi(url, options = {}) {
   return data;
 }
 
-// Comme appelerApi, mais pour une réponse fichier (ex. l'export XML) :
-// renvoie le contenu en Blob. Les erreurs, elles, arrivent toujours en JSON.
+/**
+ * Comme appelerApi, mais pour une réponse fichier (ex. l'export XML).
+ * Les erreurs, elles, arrivent toujours en JSON.
+ * @param {string} url
+ * @param {RequestInit} [options]
+ * @returns {Promise<Blob>} le contenu du fichier
+ * @throws {ErreurApi}
+ */
 export async function telechargerApi(url, options = {}) {
   let response;
   try {

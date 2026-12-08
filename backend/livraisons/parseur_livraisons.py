@@ -66,7 +66,9 @@ RACINE_ATTENDEUE = "demandeDeLivraisons"
 
 
 def _attribut(element: ET.Element, nom: str, contexte: str) -> str:
-    """Renvoie un attribut obligatoire, ou leve une erreur claire."""
+    """Renvoie l'attribut obligatoire `nom` de `element`, ou leve une
+    FichierLivraisonsInvalide claire. `contexte` situe l'element dans le
+    fichier pour le message d'erreur (ex : "Livraison 3")."""
     valeur = element.get(nom)
     if valeur is None:
         raise FichierLivraisonsInvalide(f"{contexte} : attribut '{nom}' manquant")
@@ -74,7 +76,8 @@ def _attribut(element: ET.Element, nom: str, contexte: str) -> str:
 
 
 def _entier(valeur: str, nom: str, contexte: str) -> int:
-    """Convertit un attribut en entier positif ou nul."""
+    """Convertit `valeur` (attribut `nom`) en entier positif ou nul et le
+    renvoie ; leve FichierLivraisonsInvalide sinon (`contexte` : voir _attribut)."""
     try:
         nombre = int(valeur)
     except ValueError:
@@ -89,8 +92,10 @@ def _entier(valeur: str, nom: str, contexte: str) -> int:
 
 
 def _heure_en_secondes(valeur: str, contexte: str) -> int:
-    """Convertit une heure 'HH:MM' ou 'HH:MM:SS' en secondes apres minuit."""
+    """Convertit l'heure `valeur` ('HH:MM' ou 'HH:MM:SS') en secondes apres
+    minuit et la renvoie ; leve FichierLivraisonsInvalide si elle est invalide."""
     champs = valeur.split(":")
+    # 2 ou 3 champs, uniquement des chiffres (refuse "8h00", "-1:00", "8::0").
     if len(champs) not in (2, 3) or not all(c.isdecimal() for c in champs):
         raise FichierLivraisonsInvalide(
             f"{contexte} : 'heureDepart' doit etre une heure au format "
@@ -134,6 +139,12 @@ def lire_demande(racine: ET.Element) -> DemandeLivraisons:
     """Lit et valide un élément <demandeDeLivraisons> déjà lu (racine d'un
     fichier de demande, ou élément d'une sauvegarde de planification).
     Les livraisons sont numérotées à partir de 1, dans l'ordre.
+
+    Args:
+        racine: l'élément <demandeDeLivraisons>.
+
+    Returns:
+        La demande de livraisons.
 
     Raises:
         FichierLivraisonsInvalide: contenu non conforme au format attendu.
