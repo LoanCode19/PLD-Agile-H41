@@ -6,13 +6,17 @@ Les livraisons de la demande ne sont assignées à aucun coursier au
 chargement : c'est l'API (route assignLivraisons) qui les répartit.
 """
 
+import random
 from pathlib import Path
 
 from coursier.coursier import Coursier
 from erreurs import (
     AdressesInconnues,
+    AucunCoursier,
     AucuneLivraisonAssignee,
     CoursierInconnu,
+    LivraisonEnDouble,
+    LivraisonsInconnues,
     LivraisonsNonChargees,
 )
 from livraisons.parseur_livraisons import DemandeLivraisons, Livraison, charger_livraisons
@@ -84,6 +88,62 @@ class Planification:
         if inconnues:
             raise AdressesInconnues(inconnues)
 
+    def assigner_automatiquement(
+        self, ids: list[int], assignees: dict[int, list[int]]
+    ) -> None:
+        """Assigne d'abord les livraisons données à la main (assignees : id de
+        coursier -> ids de livraisons), puis répartit au hasard les autres
+        livraisons de la demande entre les coursiers d'ids donnés. Chaque
+        livraison libre va au coursier choisi qui en a le moins.
+
+        Les coursiers absents de assignees perdent leurs livraisons précédentes
+        (le front est la source de vérité). Toute tournée d'un coursier dont
+        les livraisons changent est remise à null, sans être recalculée.
+        Si une erreur survient, rien n'est modifié.
+
+        Raises:
+            LivraisonsNonChargees: aucune demande chargée.
+            AucunCoursier: aucun coursier choisi alors qu'il reste des livraisons
+                libres à répartir.
+            CoursierInconnu: un id de coursier n'existe pas.
+            LivraisonsInconnues: un id de livraison n'existe pas dans la demande.
+            LivraisonEnDouble: une livraison est donnée à plusieurs coursiers.
+        """
+        if self.demande is None:
+            raise LivraisonsNonChargees()
+        choisis = [self.coursier(i) for i in dict.fromkeys(ids)]
+
+        par_id = {l.id: l for l in self.demande.livraisons}
+        inconnues = [i for ids_l in assignees.values() for i in ids_l if i not in par_id]
+        if inconnues:
+            raise LivraisonsInconnues(inconnues)
+        for id_coursier in assignees:
+            self.coursier(id_coursier)  # CoursierInconnu si absent
+
+        manuelles = [i for ids_l in assignees.values() for i in ids_l]
+        doublons = sorted({i for i in manuelles if manuelles.count(i) > 1})
+        if doublons:
+            raise LivraisonEnDouble(doublons)
+
+        # Calcul complet avant toute modification : en cas d'erreur, rien ne bouge.
+        nouvelles = {
+            id_c: [par_id[i] for i in assignees.get(id_c, [])]
+            for id_c in self.coursiers
+        }
+        libres = self.livraisons_non_assignees(nouvelles)
+        if libres and not choisis:
+            raise AucunCoursier()
+
+        random.shuffle(libres)
+        for livraison in libres:
+            cible = min(choisis, key=lambda c: len(nouvelles[c.id]))
+            nouvelles[cible.id].append(livraison)
+
+        for id_c, coursier in self.coursiers.items():
+            if [l.id for l in nouvelles[id_c]] != [l.id for l in coursier.livraisons]:
+                coursier.livraisons = nouvelles[id_c]
+                coursier.tournee = None
+
     def calculer_tournee(self, id: int) -> Tournee:
         """Calcule la tournée du coursier pour les livraisons qui lui sont
         assignées (la demande chargée donne l'entrepôt et l'heure de départ).
@@ -125,18 +185,23 @@ class Planification:
         """
         return self._points(self.livraisons_non_assignees())
 
-    def livraisons_non_assignees(self) -> list[Livraison]:
+    def livraisons_non_assignees(
+        self, par_coursier: dict[int, list[Livraison]] | None = None
+    ) -> list[Livraison]:
         """Livraisons de la demande qu'aucun coursier n'a, dans l'ordre de
-        la demande.
+        la demande. Par défaut, on regarde les livraisons actuelles des
+        coursiers ; par_coursier permet de regarder une répartition prévue.
 
         Raises:
             LivraisonsNonChargees: aucune demande chargée.
         """
         if self.demande is None:
             raise LivraisonsNonChargees()
-        # Une livraison ne connaît pas son coursier : on regarde donc les
-        # listes de tous les coursiers.
-        assignees = {l.id for c in self.coursiers.values() for l in c.livraisons}
+        if par_coursier is None:
+            # Une livraison ne connaît pas son coursier : on regarde donc les
+            # listes de tous les coursiers.
+            par_coursier = {i: c.livraisons for i, c in self.coursiers.items()}
+        assignees = {l.id for livraisons in par_coursier.values() for l in livraisons}
         return [l for l in self.demande.livraisons if l.id not in assignees]
 
     def _points(self, livraisons: list[Livraison]) -> list[Passage]:

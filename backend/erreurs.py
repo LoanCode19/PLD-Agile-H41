@@ -129,6 +129,16 @@ class CoursierInconnu(ErreurMetier):
         )
 
 
+class AucunCoursier(ErreurMetier):
+    """Une assignation automatique demande au moins un coursier."""
+
+    code = "AUCUN_COURSIER"
+    status = 400
+
+    def __init__(self):
+        super().__init__("Aucun coursier à qui assigner les livraisons")
+
+
 class LivraisonsInconnues(ErreurMetier):
     code = "LIVRAISONS_INCONNUES"
     status = 404
@@ -136,6 +146,19 @@ class LivraisonsInconnues(ErreurMetier):
     def __init__(self, ids: list[int]):
         super().__init__(
             f"Aucune livraison avec l'id {ids}", details={"livraisons": ids}
+        )
+
+
+class LivraisonEnDouble(ErreurMetier):
+    """Une même livraison est assignée à plusieurs coursiers."""
+
+    code = "LIVRAISON_EN_DOUBLE"
+    status = 400
+
+    def __init__(self, ids: list[int]):
+        super().__init__(
+            f"Livraisons assignées à plusieurs coursiers : {ids}",
+            details={"livraisons": ids},
         )
 
 

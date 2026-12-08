@@ -18,6 +18,7 @@ const fileInputCarte = document.getElementById('fileInputCarte');
 const fileInputLivraison = document.getElementById('fileInputLivraison');
 const fileInputPlanification = document.getElementById('importer-planification');
 const boutonTournees = document.getElementById('bouton-tournees');
+const boutonAssignerAuto = document.getElementById('bouton-assigner-auto');
 const zoneStatut = document.getElementById('zone-statut');
 const statut = document.getElementById('statut');
 const zoneTournees = document.getElementById('zone-tournees');
@@ -34,6 +35,7 @@ const DELAI_INDICATEUR_MS = 1000;
 // Demande renvoyée par le dernier upload de livraisons réussi (null sinon) :
 // gardée pour réafficher la liste quand les livreurs changent.
 let demandeCourante = null;
+let coursiersCourants = []; // coursiers affichés, envoyés à l'assignation automatique
 
 // Message de la barre du haut. `etat` colore la pastille :
 // '' (neutre), 'attente', 'ok' ou 'erreur'.
@@ -124,6 +126,7 @@ function viderLivraisons() {
   demandeCourante = null;
   zoneLivraisons.innerHTML = '<p class="vide">Aucune livraison chargée.</p>';
   badgeLivraisons.textContent = '';
+  boutonAssignerAuto.disabled = true;
 }
 
 // Remet l'affichage « sans livraisons » (tournée, liste, étape 2, boutons).
@@ -179,9 +182,43 @@ window.addEventListener('focus', synchroniser);
 // Réaffiche la liste des livraisons avec les coursiers donnés
 // (rien à faire tant qu'aucune livraison n'est chargée).
 function afficherLivraisons(coursiers) {
+  coursiersCourants = coursiers;
   badgeLivreurs.textContent = coursiers.length || '';
+  boutonAssignerAuto.disabled = !demandeCourante || coursiers.length === 0;
   if (demandeCourante) displayLivraisons(demandeCourante, coursiers, zoneLivraisons);
 }
+
+// Assigne les livraisons : celles choisies à la main dans le front sont gardées,
+// les autres sont réparties au hasard entre les coursiers affichés. Le backend
+// renvoie les coursiers avec leurs livraisons ; les tournées ne sont pas
+// calculées (bouton « Calculer les tournées »).
+async function assignerAutomatiquement() {
+  boutonAssignerAuto.disabled = true;
+  try {
+    const corps = {
+      coursiers: coursiersCourants.map(({ id, nom, prenom }) => ({ id, nom, prenom })),
+      assignees: Object.fromEntries(lireAssignations(zoneLivraisons))
+    };
+    const coursiers = await appelerApi(`${API}/automatic_assign`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corps)
+    });
+    effacerTournee();
+    // Vider la liste : sinon les anciens choix (dont « Non assignée ») seraient conservés
+    // et masqueraient les nouvelles assignations du backend.
+    zoneLivraisons.replaceChildren();
+    afficherLivraisons(coursiers);
+    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    afficherStatut('Livraisons assignées au hasard. Calculez les tournées.', 'ok');
+  } catch (e) {
+    afficherErreur(e, statut);
+  } finally {
+    boutonAssignerAuto.disabled = !demandeCourante || coursiersCourants.length === 0;
+  }
+}
+
+boutonAssignerAuto.addEventListener('click', () => assignerAutomatiquement());
 
 // 1. Carte : l'upload part dès qu'un fichier est choisi.
 // Une nouvelle carte oublie les livraisons précédentes.

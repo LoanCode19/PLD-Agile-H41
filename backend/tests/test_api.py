@@ -244,6 +244,107 @@ class TestAssignationSansTournee:
         assert [l.id for l in api.planification.coursiers[1].livraisons] == [1]
 
 
+class TestAutomaticAssign:
+    def test_repartit_les_livraisons_entre_les_coursiers(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/add-coursiers", json=[{"prenom": "Paul", "nom": "Martin"}])
+        reponse = client.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 1}, {"id": 2}]}
+        )
+        assert reponse.status_code == 200
+        coursiers = reponse.json()
+        assert [c["id"] for c in coursiers] == [1, 2]
+        assert sum(len(c["livraisons"]) for c in coursiers) == 1
+        assert all(c["tournee"] is None for c in coursiers)
+
+    def test_aucun_coursier(self, client_avec_livraisons):
+        reponse = client_avec_livraisons.post(
+            "/api/automatic_assign", json={"coursiers": []}
+        )
+        erreur(reponse, 400, "AUCUN_COURSIER")
+
+    def test_coursier_inconnu(self, client_avec_livraisons):
+        ajouter_coursier(client_avec_livraisons)
+        reponse = client_avec_livraisons.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 42}]}
+        )
+        assert erreur(reponse, 404, "COURSIER_INCONNU")["details"] == {"coursier": 42}
+
+    def test_sans_livraisons_chargees(self, client_avec_carte):
+        ajouter_coursier(client_avec_carte)
+        reponse = client_avec_carte.post(
+            "/api/automatic_assign", json={"coursiers": [{"id": 1}]}
+        )
+        erreur(reponse, 409, "LIVRAISONS_NON_CHARGEES")
+
+    def test_assignees_invalides_ne_modifient_rien(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={"coursiers": [{"id": 1}], "assignees": {"1": [1, 99]}},
+        )
+        assert erreur(reponse, 404, "LIVRAISONS_INCONNUES")["details"] == {"livraisons": [99]}
+        assert api.planification.coursiers[1].livraisons == []
+
+    def test_livraison_en_double(self, client_avec_livraisons):
+        client = ajouter_coursier(client_avec_livraisons)
+        client.post("/api/add-coursiers", json=[{"prenom": "Paul", "nom": "Martin"}])
+        reponse = client.post(
+            "/api/automatic_assign",
+            json={"coursiers": [{"id": 1}, {"id": 2}], "assignees": {"1": [1], "2": [1]}},
+        )
+        assert erreur(reponse, 400, "LIVRAISON_EN_DOUBLE")["details"] == {"livraisons": [1]}
+
+    @staticmethod
+    def planification_de(nb_livraisons, ids_coursiers):
+        from types import SimpleNamespace
+        from planification.planification import Planification
+        from coursier.coursier import Coursier
+
+        p = Planification(carte=None)
+        p.coursiers = {i: Coursier(id=i) for i in ids_coursiers}
+        livraisons = [SimpleNamespace(id=i) for i in range(1, nb_livraisons + 1)]
+        p.demande = SimpleNamespace(livraisons=livraisons)
+        return p
+
+    def test_repartition_equilibree_et_sans_doublon(self):
+        p = self.planification_de(10, (1, 2, 3))
+        p.assigner_automatiquement([1, 2, 3], {})
+        tailles = sorted(len(p.coursiers[i].livraisons) for i in (1, 2, 3))
+        assert tailles == [3, 3, 4]
+        assigne = [l.id for c in p.coursiers.values() for l in c.livraisons]
+        assert sorted(assigne) == list(range(1, 11))
+
+    def test_assignees_appliques_avant_la_repartition(self):
+        p = self.planification_de(6, (1, 2))
+        p.coursiers[2].tournee = "ancienne"
+        p.assigner_automatiquement([1, 2], {2: [1, 2]})
+        assert [l.id for l in p.coursiers[2].livraisons][:2] == [1, 2]
+        assert p.coursiers[2].tournee is None
+        assigne = [l.id for c in p.coursiers.values() for l in c.livraisons]
+        assert sorted(assigne) == list(range(1, 7))
+        assert len(p.coursiers[1].livraisons) == len(p.coursiers[2].livraisons) == 3
+
+    def test_coursier_absent_de_assignees_est_reinitialise(self):
+        p = self.planification_de(4, (1, 2))
+        p.coursiers[1].livraisons = [p.demande.livraisons[0]]
+        p.assigner_automatiquement([1, 2], {2: [2]})
+        assert [l.id for l in p.coursiers[2].livraisons][0] == 2
+        assigne = sorted(l.id for c in p.coursiers.values() for l in c.livraisons)
+        assert assigne == [1, 2, 3, 4]
+        assert len(p.coursiers[1].livraisons) == len(p.coursiers[2].livraisons) == 2
+
+    def test_erreur_ne_modifie_aucun_coursier(self):
+        from erreurs import LivraisonsInconnues
+
+        p = self.planification_de(4, (1, 2))
+        p.coursiers[1].livraisons = [p.demande.livraisons[0]]
+        with pytest.raises(LivraisonsInconnues):
+            p.assigner_automatiquement([1, 2], {2: [42]})
+        assert [l.id for l in p.coursiers[1].livraisons] == [1]
+        assert p.coursiers[2].livraisons == []
+
+
 class TestAjoutLivraison:
     # Adresses de petitPlan (voir demandePetit1.xml).
     ENTREPOT = 342873658
