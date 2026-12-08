@@ -5,6 +5,12 @@ import { API, appelerApi } from './api.js';
 const ICONE_LOUPE =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+/**
+ * HTML d'un champ d'adresse avec son bouton loupe.
+ * @param {string} cible 'adresse_enlevement' ou 'adresse_livraison'
+ * @param {string} libelle fin du libellé (ex : "d'enlèvement")
+ * @returns {string}
+ */
 const champAdresse = (cible, libelle) => `
   <div class="champ">
     <label for="recherche-${cible}">Adresse ${libelle}</label>
@@ -17,9 +23,14 @@ const champAdresse = (cible, libelle) => `
     <span class="adresse-trouvee" data-cible="${cible}" hidden></span>
   </div>`;
 
-// Formulaire « Ajouter une livraison », affiché dans le panneau Livraisons
-// sous un <details>. `onAjout(demande)` est appelé avec la demande renvoyée
-// par le backend après un ajout réussi (pour actualiser l'affichage).
+/**
+ * Formulaire « Ajouter une livraison », affiché dans le panneau Livraisons
+ * sous un <details>.
+ * @param {HTMLElement} zone élément où dessiner le formulaire
+ * @param {(demande: object) => (void|Promise<void>)} [onAjout] appelée avec la
+ *   demande renvoyée par le backend après un ajout réussi (pour actualiser l'affichage)
+ * @returns {{activer: (actif: boolean) => void}}
+ */
 export function setupAjoutLivraison(zone, onAjout = () => {}) {
   zone.innerHTML = `
     <form id="form-ajout-livraison" class="ajout-formulaire">
@@ -57,7 +68,11 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
   // Intersections trouvées pour chaque adresse (null tant qu'aucune recherche n'a abouti).
   const intersections = { adresse_enlevement: null, adresse_livraison: null };
 
-  // Mémorise l'intersection de `cible` et l'affiche sous le champ (rien si id = null).
+  /**
+   * Mémorise l'intersection de `cible` et l'affiche sous le champ (rien si id = null).
+   * @param {string} cible 'adresse_enlevement' ou 'adresse_livraison'
+   * @param {number|null} id id de l'intersection trouvée
+   */
   function choisirIntersection(cible, id) {
     intersections[cible] = id;
     const trouvee = formulaire.querySelector(`.adresse-trouvee[data-cible="${cible}"]`);
@@ -65,13 +80,21 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
     trouvee.textContent = id === null ? '' : `✓ Intersection ${id}`;
   }
 
-  // type : '' (neutre), 'success', 'warning' ou 'error' (classes de app.css).
+  /**
+   * Affiche un message sous le formulaire.
+   * @param {string} texte
+   * @param {string} [type] '' (neutre), 'success', 'warning' ou 'error' (classes de app.css)
+   */
   function afficherMessage(texte, type = '') {
     message.textContent = texte;
     message.className = `message ${type}`.trim();
   }
 
-  // Géocode le texte saisi pour `cible` (GET /api/geocode-node).
+  /**
+   * Géocode le texte saisi pour `cible` (GET /api/geocode-node) et mémorise
+   * l'intersection trouvée ; affiche l'erreur sinon.
+   * @param {string} cible 'adresse_enlevement' ou 'adresse_livraison'
+   */
   async function rechercherAdresse(cible) {
     const champTexte = formulaire.querySelector(`.recherche input[data-cible="${cible}"]`);
     const bouton = formulaire.querySelector(`.recherche button[data-cible="${cible}"]`);
@@ -167,9 +190,12 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
   boutonsRecherche.forEach(b => { b.disabled = true; });
   afficherMessage('Chargez des livraisons pour pouvoir en ajouter.');
 
-  // À appeler quand la demande change (nouvelle carte, nouvelles livraisons,
-  // import) : active ou non les boutons et efface l'ancien message.
   return {
+    /**
+     * À appeler quand la demande change (nouvelle carte, nouvelles livraisons,
+     * import) : active ou non les boutons et efface l'ancien message.
+     * @param {boolean} actif true si une demande est chargée
+     */
     activer(actif) {
       boutonAjouter.disabled = !actif;
       boutonsRecherche.forEach(b => { b.disabled = !actif; });

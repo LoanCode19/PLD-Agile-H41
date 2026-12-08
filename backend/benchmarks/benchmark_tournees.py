@@ -21,7 +21,13 @@ sys.path.insert(0, str(BACKEND))
 
 
 def mesurer(n):
-    """Le chargement des fichiers XML est exclu du chronométrage."""
+    """Chronomètre le calcul d'une tournée de `n` livraisons (0 à 13) sur
+    grandPlan.xml. Le chargement des fichiers XML est exclu du chronométrage.
+
+    Returns:
+        Les durées en secondes : 'dijkstra_s', 'optimisation_et_reconstruction_s'
+        et 'total_s'.
+    """
 
     from livraisons.parseur_livraisons import charger_livraisons
     from routeGraph.routeGraph import RouteGraph
@@ -92,7 +98,13 @@ CHAMPS = [
 
 
 def enregistrer(lignes, timeout, repetitions):
-    """Enregistre les résultats et génère le graphe."""
+    """Enregistre les résultats dans temps_calcul.csv et génère le graphe
+    graphe_temps_calcul.svg.
+
+    Args:
+        lignes: une mesure par nombre de livraisons (champs de CHAMPS).
+        timeout, repetitions: paramètres du benchmark, rappelés sous le graphe.
+    """
 
     import matplotlib
 
@@ -186,7 +198,12 @@ def enregistrer(lignes, timeout, repetitions):
 
 
 def benchmark(maximum, timeout, repetitions):
-    """Mesure le temps pour chaque nombre de livraisons."""
+    """Mesure le temps pour chaque nombre de livraisons de 0 à `maximum`.
+
+    Chaque mesure tourne dans un processus à part (relancé avec --cas), pour
+    pouvoir l'arrêter au bout de `timeout` secondes. On fait `repetitions`
+    mesures par taille et on garde la médiane.
+    """
 
     lignes = []
 

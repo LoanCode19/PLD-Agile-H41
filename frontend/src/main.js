@@ -8,7 +8,13 @@ import { setupLivreurs } from './displayLivreurs.js';
 import { API, ErreurApi, appelerApi, telechargerApi } from './api.js';
 import { setupAjoutLivraison } from './ajoutLivraison.js';
 
-// Icônes (traits SVG, prennent la couleur du texte via currentColor).
+/**
+ * Icône SVG en traits (prend la couleur du texte via currentColor).
+ * @param {number} taille largeur et hauteur en px
+ * @param {string} traces éléments SVG (<path>...) dans un repère 24×24
+ * @param {number} [epaisseur] épaisseur du trait
+ * @returns {string} le code SVG
+ */
 const svg = (taille, traces, epaisseur = 2) =>
   `<svg width="${taille}" height="${taille}" viewBox="0 0 24 24" fill="none" stroke="currentColor" ` +
   `stroke-width="${epaisseur}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${traces}</svg>`;
@@ -37,14 +43,22 @@ const DELAI_INDICATEUR_MS = 1000;
 let demandeCourante = null;
 let coursiersCourants = []; // coursiers affichés, envoyés à l'assignation automatique
 
-// Message de la barre du haut. `etat` colore la pastille :
-// '' (neutre), 'attente', 'ok' ou 'erreur'.
+/**
+ * Affiche un message dans la barre du haut.
+ * @param {string} texte
+ * @param {string} [etat] couleur de la pastille : '' (neutre), 'attente', 'ok' ou 'erreur'
+ */
 function afficherStatut(texte, etat = '') {
   statut.textContent = texte;
   statut.title = texte; // texte complet au survol s'il est coupé
   zoneStatut.dataset.etat = etat;
 }
 
+/**
+ * Affiche une erreur, et resynchronise si le backend a perdu ses données.
+ * @param {Error} e l'erreur attrapée (message affiché si c'est une ErreurApi)
+ * @param {HTMLElement} zoneAffichage `statut` (barre du haut) ou autre zone, écrite en rouge
+ */
 function afficherErreur(e, zoneAffichage) {
   const texte = e instanceof ErreurApi ? `Erreur : ${e.message}` : 'Erreur inconnue';
   // Le backend n'a plus la carte ou les livraisons affichées (ex. redémarrage) :
@@ -58,8 +72,12 @@ function afficherErreur(e, zoneAffichage) {
   zoneAffichage.style.color = '#d32f2f';
 }
 
-// Étape de la barre du haut : nom du fichier chargé (ou « Aucun fichier »)
-// et coche verte quand l'upload a réussi.
+/**
+ * Met à jour une étape de la barre du haut : nom du fichier chargé (ou
+ * « Aucun fichier ») et coche verte quand l'upload a réussi.
+ * @param {'carte'|'livraisons'} id
+ * @param {string|null} nomFichier null = étape pas encore faite
+ */
 function marquerEtape(id, nomFichier) {
   const etape = document.getElementById(`etape-${id}`);
   const faite = Boolean(nomFichier);
@@ -77,6 +95,10 @@ const onglets = document.querySelectorAll('.rail-onglet');
 const TITRES = { livraisons: 'Livraisons', livreurs: 'Livreurs' };
 let ongletOuvert = null;
 
+/**
+ * Ouvre le tiroir sur un panneau, ou le ferme.
+ * @param {'livraisons'|'livreurs'|null} nom null = fermer le tiroir
+ */
 function ouvrirOnglet(nom) {
   ongletOuvert = nom;
   tiroir.hidden = nom === null;
@@ -106,7 +128,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 // au fond de carte.
 const tourneeLayer = L.layerGroup().addTo(map);
 
-// Efface la tournée affichée (elle n'est plus valable si un fichier change).
+/** Efface la tournée affichée (elle n'est plus valable si un fichier change). */
 function effacerTournee() {
   tourneeLayer.clearLayers();
   zoneTournees.replaceChildren();
@@ -117,6 +139,7 @@ function effacerTournee() {
 // (nouveau fichier, suppression) : sinon les assignations envoyées porteraient
 // sur une demande ou des coursiers qui n'existent plus.
 const champsFichier = [fileInputCarte, fileInputLivraison, fileInputPlanification];
+/** @param {boolean} verrou true pendant un calcul, false à la fin */
 function verrouillerPendantCalcul(verrou) {
   champsFichier.forEach(champ => { champ.disabled = verrou; });
   // Classe sur <body> plutôt que disabled : les listes peuvent être
@@ -124,9 +147,14 @@ function verrouillerPendantCalcul(verrou) {
   document.body.classList.toggle('calcul-en-cours', verrou);
 }
 
-// Envoie le fichier choisi dans `input` à l'API (champ "file").
-// Renvoie le JSON de la réponse, ou lance une ErreurApi en cas d'erreur.
-// (les gestionnaires 'change' ne l'appellent que si un fichier est choisi)
+/**
+ * Envoie le fichier choisi dans `input` à l'API (champ "file").
+ * Les gestionnaires 'change' ne l'appellent que si un fichier est choisi.
+ * @param {HTMLInputElement} input champ fichier
+ * @param {string} url route d'upload
+ * @returns {Promise<any>} le JSON de la réponse
+ * @throws {ErreurApi}
+ */
 async function uploader(input, url) {
   const formData = new FormData();
   formData.append('file', input.files[0]);
@@ -138,6 +166,7 @@ async function uploader(input, url) {
 // avec la raison affichée en dessous.
 const aideAssignerAuto = document.getElementById('aide-assigner-auto');
 
+/** Active ou non le bouton « Assigner automatiquement » et affiche pourquoi. */
 function majBoutonAssigner() {
   const libres = [...zoneLivraisons.querySelectorAll('select[data-livraison]')]
     .filter(s => s.value === '');
@@ -152,6 +181,7 @@ function majBoutonAssigner() {
 // Un choix dans une liste déroulante peut libérer ou assigner une livraison.
 zoneLivraisons.addEventListener('change', majBoutonAssigner);
 
+/** Oublie la demande et vide le panneau Livraisons. */
 function viderLivraisons() {
   demandeCourante = null;
   zoneLivraisons.innerHTML = '<p class="vide">Aucune livraison chargée.</p>';
@@ -159,7 +189,7 @@ function viderLivraisons() {
   majBoutonAssigner();
 }
 
-// Remet l'affichage « sans livraisons » (tournée, liste, étape 2, boutons).
+/** Remet l'affichage « sans livraisons » (tournée, liste, étape 2, boutons). */
 function oublierLivraisons() {
   effacerTournee();
   viderLivraisons();
@@ -170,19 +200,22 @@ function oublierLivraisons() {
   ajout.activer(false);
 }
 
-// Remet l'affichage « sans carte » (en plus de « sans livraisons »).
+/** Remet l'affichage « sans carte » (en plus de « sans livraisons »). */
 function oublierCarte() {
   oublierLivraisons();
   carteChargee = false;
   marquerEtape('carte', null);
 }
 
-// Relit l'état du backend et efface ce qu'il n'a plus : coursiers, carte,
-// livraisons. Utile quand le backend a redémarré (il perd tout) sans que la
-// page soit rechargée. Appelée à l'ouverture d'un onglet, au retour sur la
-// page et quand une requête signale qu'une
-// donnée manque. Si le backend est injoignable, on ne touche à rien.
 let synchroEnCours = false;
+/**
+ * Relit l'état du backend et efface ce qu'il n'a plus : coursiers, carte,
+ * livraisons. Utile quand le backend a redémarré (il perd tout) sans que la
+ * page soit rechargée. Appelée à l'ouverture d'un onglet, au retour sur la
+ * page et quand une requête signale qu'une donnée manque. Si le backend est
+ * injoignable, on ne touche à rien.
+ * @returns {Promise<void>}
+ */
 async function synchroniser() {
   if (synchroEnCours) return; // évite les relectures en rafale
   synchroEnCours = true;
@@ -209,8 +242,11 @@ async function synchroniser() {
 // Retour sur l'onglet du navigateur : le backend a pu changer entre-temps.
 window.addEventListener('focus', synchroniser);
 
-// Réaffiche la liste des livraisons avec les coursiers donnés
-// (rien à faire tant qu'aucune livraison n'est chargée).
+/**
+ * Réaffiche la liste des livraisons avec les coursiers donnés
+ * (rien à faire tant qu'aucune livraison n'est chargée).
+ * @param {object[]} coursiers les coursiers du backend
+ */
 function afficherLivraisons(coursiers) {
   coursiersCourants = coursiers;
   badgeLivreurs.textContent = coursiers.length || '';
@@ -225,10 +261,17 @@ function afficherLivraisons(coursiers) {
   }
   majBoutonAssigner();
 }
-// Redessine les tournées valides et les points sans tournée.
+
+/**
+ * Redessine les tournées valides et, en gris, les points sans tournée.
+ * @param {object[]} coursiers les coursiers avec leur tournée (GET /api/tournee)
+ * @returns {Promise<void>}
+ */
 async function redessinerTournees(coursiers) {
   const points = await appelerApi(`${API}/points-livraisons`);
 
+  // Trois cas pour une livraison : dans une tournée calculée (déjà dessinée
+  // par displayTournees), assignée mais sans tournée, ou assignée à personne.
   const avecTournee = new Set(
     coursiers
       .filter(c => c.tournee?.chemin?.length > 0)
@@ -262,6 +305,12 @@ async function redessinerTournees(coursiers) {
 
 let suppressionEnCours = false;
 
+/**
+ * Supprime une livraison (après confirmation) puis actualise la liste et la carte.
+ * Ignoré pendant un calcul ou une autre suppression.
+ * @param {number} id id de la livraison
+ * @returns {Promise<void>}
+ */
 async function supprimerLivraison(id) {
   if (suppressionEnCours || boutonTournees.disabled) return;
 
@@ -315,6 +364,14 @@ async function supprimerLivraison(id) {
     boutonSauvegarderPlanification.disabled = !demandeCourante;
   }
 }
+
+/**
+ * Supprime un coursier (après confirmation) ; ses livraisons redeviennent
+ * non assignées. Actualise ensuite les listes et la carte.
+ * Ignoré pendant un calcul ou une autre suppression.
+ * @param {number} id id du coursier
+ * @returns {Promise<void>}
+ */
 async function supprimerCoursier(id) {
   if (
     suppressionEnCours ||
@@ -373,10 +430,14 @@ async function supprimerCoursier(id) {
     majBoutonAssigner();
   }
 }
-// Assigne les livraisons : celles choisies à la main dans le front sont gardées,
-// les autres sont réparties entre les coursiers affichés pour que le dernier
-// rentre le plus tôt possible. Le backend renvoie les coursiers avec leurs
-// livraisons ; les tournées ne sont pas calculées (bouton « Calculer les tournées »).
+
+/**
+ * Assigne les livraisons : celles choisies à la main dans le front sont gardées,
+ * les autres sont réparties entre les coursiers affichés pour que le dernier
+ * rentre le plus tôt possible. Le backend renvoie les coursiers avec leurs
+ * livraisons ; les tournées ne sont pas calculées (bouton « Calculer les tournées »).
+ * @returns {Promise<void>}
+ */
 async function assignerAutomatiquement() {
   boutonAssignerAuto.disabled = true;
   try {
@@ -477,11 +538,16 @@ fileInputLivraison.addEventListener('change', async () => {
   await calculerTournees({ auto: true });
 });
 
-// Envoie au backend les assignations choisies dans les listes déroulantes :
-// on vide d'abord les livraisons de tous les coursiers, puis on assigne à
-// chacun les siennes. Avec calculer = true le backend calcule aussi sa
-// tournée ; sinon il enregistre seulement les livraisons (ex. pour l'export).
-// Renvoie les assignations envoyées (Map idCoursier -> [ids des livraisons]).
+/**
+ * Envoie au backend les assignations choisies dans les listes déroulantes :
+ * on vide d'abord les livraisons de tous les coursiers, puis on assigne à
+ * chacun les siennes.
+ * @param {object} [options]
+ * @param {boolean} [options.calculer] true : le backend calcule aussi chaque
+ *   tournée ; false : il enregistre seulement les livraisons (ex. pour l'export)
+ * @returns {Promise<Map<number, number[]>>} les assignations envoyées
+ *   (idCoursier -> [ids des livraisons])
+ */
 async function envoyerAssignations({ calculer = true } = {}) {
   const assignations = lireAssignations(zoneLivraisons);
   const route = calculer ? 'assignLivraisons' : 'assignLivraisonsSansTournee';
@@ -508,8 +574,14 @@ async function envoyerAssignations({ calculer = true } = {}) {
   return assignations;
 }
 
-// 3. Calcul : appelé par le bouton, et automatiquement après le chargement
-// des livraisons (auto = true) pour afficher les points sur la carte.
+/**
+ * 3. Calcul : envoie les assignations, calcule les tournées et les dessine.
+ * @param {object} [options]
+ * @param {boolean} [options.auto] true quand il est lancé automatiquement
+ *   après le chargement des livraisons (pour afficher les points sur la
+ *   carte) ; change seulement le message affiché
+ * @returns {Promise<void>}
+ */
 async function calculerTournees({ auto = false } = {}) {
   boutonTournees.disabled = true;
   verrouillerPendantCalcul(true);
@@ -658,11 +730,14 @@ const ajout = setupAjoutLivraison(
   }
 );
 
-// Au chargement de la page : le backend garde sa planification en mémoire
-// (carte, demande, coursiers et tournées) même quand on actualise la page.
-// On la relit pour réafficher ce qu'il a déjà, au lieu de repartir de zéro.
-// Le backend ne garde pas les noms des fichiers : les étapes affichent
-// « Carte chargée » / « Livraisons chargées ».
+/**
+ * Au chargement de la page : le backend garde sa planification en mémoire
+ * (carte, demande, coursiers et tournées) même quand on actualise la page.
+ * On la relit pour réafficher ce qu'il a déjà, au lieu de repartir de zéro.
+ * Le backend ne garde pas les noms des fichiers : les étapes affichent
+ * « Carte chargée » / « Livraisons chargées ».
+ * @returns {Promise<void>}
+ */
 async function restaurerDepuisBackend() {
   let demande;
   try {

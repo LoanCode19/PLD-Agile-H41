@@ -47,6 +47,7 @@ class Passage:
 
     @property
     def est_arret(self) -> bool:
+        """True si le coursier s'arrête ici (tout sauf un simple passage)."""
         return self.type is not TypeArret.PASSAGE
 
 

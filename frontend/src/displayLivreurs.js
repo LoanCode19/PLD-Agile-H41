@@ -3,12 +3,18 @@ import { API, appelerApi } from './api.js';
 import { couleurCoursier } from './couleurs.js';
 import { creerBoutonSupprimer } from './boutonSupprimer.js';
 
-// Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
-// et, en bas, un formulaire pour en ajouter un.
-// `onChange(coursiers)` est appelé à chaque fois que la liste des coursiers
-// est relue depuis le backend (au démarrage, après un ajout ou une resynchronisation).
-// Pas de bouton « Actualiser » : main.js resynchronise à l'ouverture de l'onglet
-// et au retour sur la page.
+/**
+ * Panneau « Livreurs » du tiroir : la liste des coursiers connus du backend
+ * et, en bas, un formulaire pour en ajouter un.
+ * Pas de bouton « Actualiser » : main.js resynchronise à l'ouverture de l'onglet
+ * et au retour sur la page.
+ * @param {HTMLElement} zone élément où dessiner le panneau
+ * @param {object} rappels
+ * @param {(coursiers: object[]) => void} [rappels.onChange] appelée à chaque fois que
+ *   la liste est relue depuis le backend (démarrage, ajout, resynchronisation)
+ * @param {(id: number) => void} [rappels.onDelete] appelée avec l'id du coursier à supprimer
+ * @returns {{recharger: () => Promise<boolean>}}
+ */
 export function setupLivreurs(zone, { onChange, onDelete } = {}) {
   zone.innerHTML = `
     <ul id="livreur-table" class="livreur-liste defile"></ul>
@@ -36,11 +42,17 @@ export function setupLivreurs(zone, { onChange, onDelete } = {}) {
   // Derniers coursiers reçus du backend ({ id, prenom, nom, ... }).
   let coursiersConnus = [];
 
+  /**
+   * Affiche un message sous le formulaire.
+   * @param {string} message
+   * @param {string} [type] '' (neutre), 'success' ou 'error' (classes de app.css)
+   */
   function afficherMessage(message, type = '') {
     livreurMessage.textContent = message;
     livreurMessage.className = `message ${type}`.trim();
   }
 
+  /** Redessine la liste à partir de coursiersConnus. */
   function afficherTable() {
     livreurTable.replaceChildren();
     if (coursiersConnus.length === 0) {
@@ -59,6 +71,7 @@ export function setupLivreurs(zone, { onChange, onDelete } = {}) {
       initiales.setAttribute('aria-hidden', 'true');
       // Même couleur que ses tournées sur la carte (liée à l'id du coursier).
       initiales.style.background = couleurCoursier(coursier.id);
+      // Première lettre du prénom et du nom ('?' si les deux sont vides).
       initiales.textContent = `${coursier.prenom?.[0] ?? ''}${coursier.nom?.[0] ?? ''}`.toUpperCase() || '?';
 
       const texte = document.createElement('div');
@@ -80,8 +93,11 @@ export function setupLivreurs(zone, { onChange, onDelete } = {}) {
     });
   }
 
-  // Récupère la liste des coursiers du backend et l'affiche.
-  // Renvoie false si la requête a échoué (le message d'erreur est affiché).
+  /**
+   * Récupère la liste des coursiers du backend, l'affiche et appelle onChange.
+   * @returns {Promise<boolean>} false si la requête a échoué (le message
+   *   d'erreur est affiché)
+   */
   async function chargerCoursiers() {
     try {
       coursiersConnus = await appelerApi(`${API}/coursiers`);
@@ -145,8 +161,11 @@ export function setupLivreurs(zone, { onChange, onDelete } = {}) {
   // Liste chargée dès le démarrage (si le backend répond).
   chargerCoursiers();
 
-  // Permet de relire la liste depuis l'extérieur (ex. après un import).
   return {
+    /**
+     * Relit la liste depuis l'extérieur (ex. après un import).
+     * @returns {Promise<boolean>} false si la requête a échoué
+     */
     recharger() {
       afficherMessage('');
       return chargerCoursiers();

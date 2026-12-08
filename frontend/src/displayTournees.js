@@ -19,9 +19,12 @@ const SVG_ENTREPOT =
   '<path d="M3 21v-13l9 -4l9 4v13" /><path d="M13 13h4v8h-10v-6h6" />' +
   '<path d="M13 21v-9a1 1 0 0 0 -1 -1h-2a1 1 0 0 0 -1 1v3" />';
 
-// Renvoie le <svg> de l'icône selon le type du point :
-// "enlevement", "livraison", sinon l'entrepôt.
-// stroke="currentColor" : le trait prend la couleur CSS du parent.
+/**
+ * <svg> de l'icône d'un point. stroke="currentColor" : le trait prend la
+ * couleur CSS du parent.
+ * @param {string} type "enlevement", "livraison", sinon l'entrepôt
+ * @returns {string} le code SVG
+ */
 function svgIcone(type) {
   let traces;
   if (type === 'enlevement') traces = SVG_COLIS + ENLEVEMENT;
@@ -33,10 +36,16 @@ function svgIcone(type) {
     traces + '</svg>';
 }
 
-// Marqueur d'un enlèvement ou d'une livraison : l'icône de colis dans un rond
-// blanc bordé de la couleur du coursier (le fond blanc la rend lisible sur la carte).
-// Une pastille en haut à droite affiche le numéro de la livraison :
-// l'enlèvement et la livraison d'une même paire ont le même numéro.
+/**
+ * Marqueur d'un enlèvement ou d'une livraison : l'icône de colis dans un rond
+ * blanc bordé de la couleur du coursier (le fond blanc la rend lisible sur la carte).
+ * Une pastille en haut à droite affiche le numéro de la livraison :
+ * l'enlèvement et la livraison d'une même paire ont le même numéro.
+ * @param {string} type "enlevement" ou "livraison"
+ * @param {string} couleur couleur CSS du coursier (ou GRIS)
+ * @param {number} numero id de la livraison
+ * @returns {L.DivIcon}
+ */
 function iconeArret(type, couleur, numero) {
   const pastille = `<span style="position:absolute;top:-8px;right:-10px;min-width:16px;padding:0 3px;background:${couleur};color:#fff;border-radius:8px;font-size:11px;font-weight:bold;line-height:16px;text-align:center;">${numero}</span>`;
   return L.divIcon({
@@ -60,17 +69,25 @@ const iconeEntrepot = L.divIcon({
 });
 
 
-// Dessine la tournée du (ou des) coursier(s) sur la carte.
-// L'API renvoie un Coursier (ou un tableau de Coursiers) :
-// {
-//   id, nom, prenom, livraisons: [...],
-//   tournee: {
-//     chemin: [ { adresse, latitude, longitude, type, livraison, heure_arrivee, heure_depart } ],
-//     depasse_heure_max: true/false
-//   }
-// }
-// type vaut "entrepot", "enlevement", "livraison" ou "passage" ;
-// les heures sont en secondes après minuit (null pour un simple passage).
+/**
+ * Dessine la tournée du (ou des) coursier(s) sur la carte, et leur légende
+ * dans `zone`. Vide d'abord la couche et la légende.
+ *
+ * L'API renvoie un Coursier (ou un tableau de Coursiers) :
+ * {
+ *   id, nom, prenom, livraisons: [...],
+ *   tournee: {
+ *     chemin: [ { adresse, latitude, longitude, type, livraison, heure_arrivee, heure_depart } ],
+ *     depasse_heure_max: true/false
+ *   }
+ * }
+ * type vaut "entrepot", "enlevement", "livraison" ou "passage" ;
+ * les heures sont en secondes après minuit (null pour un simple passage).
+ *
+ * @param {object|object[]} data un coursier ou un tableau de coursiers
+ * @param {L.LayerGroup} coucheTournees couche Leaflet où dessiner
+ * @param {HTMLElement} zone élément de la légende
+ */
 export function displayTournees(data, coucheTournees, zone) {
   coucheTournees.clearLayers();
   zone.replaceChildren();
@@ -138,9 +155,16 @@ export function displayTournees(data, coucheTournees, zone) {
   });
 }
 
-// Ajoute en gris les enlèvements et livraisons assignés à personne
-// (réponse de GET /api/points-non-assignes : mêmes champs qu'un point de chemin,
-// sans horaires). À appeler après displayTournees, qui vide la couche.
+/**
+ * Ajoute en gris des enlèvements et livraisons sans tournée, et leur légende.
+ * À appeler après displayTournees, qui vide la couche.
+ * @param {object[]} points réponse de GET /api/points-non-assignes (ou
+ *   points-livraisons) : mêmes champs qu'un point de chemin, sans horaires
+ * @param {L.LayerGroup} coucheTournees couche Leaflet où dessiner
+ * @param {HTMLElement} zone élément de la légende
+ * @param {boolean} [sansTournee] true : points assignés mais dont la tournée
+ *   n'est pas calculée ; false : points assignés à personne
+ */
 export function displayPointsNonAssignes(
   points, coucheTournees, zone, sansTournee = false
 ) {
@@ -158,7 +182,7 @@ export function displayPointsNonAssignes(
 
   legende.innerHTML =
     `<span style="color:${GRIS}">&#9632;</span> ` +
-    `${titre} (${points.length / 2} livraison(s))`;
+    `${titre} (${points.length / 2} livraison(s))`; // 2 points par livraison
 
   zone.appendChild(legende);
 
@@ -185,9 +209,14 @@ export function displayPointsNonAssignes(
   }
 }
 
-// Dessine le chemin en plusieurs polylignes : une par étape, d'un arrêt
-// (entrepôt, enlèvement, livraison) jusqu'à l'arrêt suivant.
-// Renvoie une Map : arrêt -> polyligne de l'étape qui arrive à cet arrêt.
+/**
+ * Dessine le chemin en plusieurs polylignes : une par étape, d'un arrêt
+ * (entrepôt, enlèvement, livraison) jusqu'à l'arrêt suivant.
+ * @param {object[]} chemin points de la tournée, dans l'ordre
+ * @param {string} couleur couleur CSS du coursier
+ * @param {L.LayerGroup} coucheTournees
+ * @returns {Map<object, L.Polyline>} arrêt -> polyligne de l'étape qui arrive à cet arrêt
+ */
 function dessinerEtapes(chemin, couleur, coucheTournees) {
   const etapeVers = new Map();
   let morceau = [[chemin[0].latitude, chemin[0].longitude]];
@@ -207,9 +236,13 @@ function dessinerEtapes(chemin, couleur, coucheTournees) {
   return etapeVers;
 }
 
-// Au clic sur un arrêt, épaissit l'étape qui y mène. Une étape va d'un arrêt
-// au suivant sans retour en arrière : même si le tracé complet se croise,
-// on voit sans ambiguïté par où passer.
+/**
+ * Au clic sur un arrêt, épaissit l'étape qui y mène. Une étape va d'un arrêt
+ * au suivant sans retour en arrière : même si le tracé complet se croise,
+ * on voit sans ambiguïté par où passer.
+ * @param {L.Marker} marqueur marqueur de l'arrêt
+ * @param {L.Polyline|undefined} etape étape qui y arrive (rien à faire si absente)
+ */
 function surlignerEtapeAuClic(marqueur, etape) {
   if (!etape) return;
   marqueur.on('popupopen', () => {
@@ -219,8 +252,13 @@ function surlignerEtapeAuClic(marqueur, etape) {
   marqueur.on('popupclose', () => etape.setStyle({ weight: 3 }));
 }
 
-// Pose une petite flèche au milieu d'un tronçon sur trois, tournée dans le sens
-// de la marche : aux croisements, on voit quelles branches entrent et sortent.
+/**
+ * Pose une petite flèche au milieu d'un tronçon sur trois, tournée dans le sens
+ * de la marche : aux croisements, on voit quelles branches entrent et sortent.
+ * @param {object[]} chemin points de la tournée, dans l'ordre
+ * @param {string} couleur couleur CSS du coursier
+ * @param {L.LayerGroup} coucheTournees
+ */
 function ajouterFleches(chemin, couleur, coucheTournees) {
   for (let i = 0; i < chemin.length - 1; i += 3) {
     const a = chemin[i];
@@ -246,9 +284,15 @@ function ajouterFleches(chemin, couleur, coucheTournees) {
   }
 }
 
-// Au clic sur un enlèvement (ou une livraison), trace un trait en pointillés
-// jusqu'à l'autre point de la même paire. Le trait disparaît quand le popup se ferme.
-// Leaflet n'ouvre qu'un popup à la fois, donc un seul trait est visible à la fois.
+/**
+ * Au clic sur un enlèvement (ou une livraison), trace un trait en pointillés
+ * jusqu'à l'autre point de la même paire. Le trait disparaît quand le popup se ferme.
+ * Leaflet n'ouvre qu'un popup à la fois, donc un seul trait est visible à la fois.
+ * @param {L.Marker} marqueur marqueur du point cliqué
+ * @param {object} point le point (enlèvement ou livraison)
+ * @param {object[]} chemin points où chercher son partenaire
+ * @param {L.LayerGroup} coucheTournees
+ */
 function relierPartenaireAuClic(marqueur, point, chemin, coucheTournees) {
   // Le partenaire : même livraison, mais l'autre type (enlèvement <-> livraison).
   // (les simples passages n'ont pas de livraison, ils ne sont donc jamais trouvés)
@@ -265,7 +309,13 @@ function relierPartenaireAuClic(marqueur, point, chemin, coucheTournees) {
   marqueur.on('popupclose', () => coucheTournees.removeLayer(trait));
 }
 
-// Texte du popup d'un arrêt. Pas de coursier pour l'entrepôt (commun à tous).
+/**
+ * Texte du popup d'un arrêt. Pas de coursier pour l'entrepôt (commun à tous).
+ * @param {object} point l'arrêt (point du chemin)
+ * @param {object} coursier le coursier de la tournée
+ * @param {boolean} estEntrepot
+ * @returns {string} HTML du popup
+ */
 function contenuPopup(point, coursier, estEntrepot) {
   const lignes = [`<b>${point.type.toUpperCase()}</b>`];
   if (!estEntrepot) lignes.push(`Coursier ${coursier.nom}`);

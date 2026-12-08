@@ -1,7 +1,11 @@
 import { GRIS, couleurCoursier } from './couleurs.js';
 import { creerBoutonSupprimer } from './boutonSupprimer.js';
 
-// Heure à partir de secondes après minuit ; au-delà de 24h, indique le jour (J+n).
+/**
+ * Heure lisible ; au-delà de 24h, indique le jour (J+n).
+ * @param {number} seconds secondes après minuit
+ * @returns {string} ex : '08:05' ou '01:30 (J+1)'
+ */
 export function formatTime(seconds) {
   const jours = Math.floor(seconds / 86400);
   const hours = Math.floor((seconds % 86400) / 3600);
@@ -11,6 +15,11 @@ export function formatTime(seconds) {
   return jours > 0 ? `${heure} (J+${jours})` : heure;
 }
 
+/**
+ * Durée lisible.
+ * @param {number} seconds
+ * @returns {string} ex : '5 min' ou '5 min 30 s'
+ */
 function formatDuration(seconds) {
   if (seconds === 0) {
     return '0 min';
@@ -26,14 +35,22 @@ function formatDuration(seconds) {
   return `${minutes} min ${remainingSeconds} s`;
 }
 
-// Nom affiché d'un coursier dans les listes déroulantes.
+/**
+ * Nom affiché d'un coursier dans les listes déroulantes.
+ * @param {{id: number, prenom: string, nom: string}} coursier
+ * @returns {string} « Prénom Nom », ou « Coursier <id> » s'il n'a pas de nom
+ */
 function nomCoursier(coursier) {
   const nom = `${coursier.prenom} ${coursier.nom}`.trim();
   return nom || `Coursier ${coursier.id}`;
 }
 
-// Choix faits dans les listes déroulantes : Map idLivraison -> idCoursier
-// (les livraisons « Non assignée » n'y sont pas).
+/**
+ * Choix faits dans les listes déroulantes de `zone`.
+ * @param {HTMLElement} zone
+ * @returns {Map<number, number>} idLivraison -> idCoursier (les livraisons
+ *   « Non assignée » n'y sont pas)
+ */
 function choixActuels(zone) {
   const choix = new Map();
   zone.querySelectorAll('select[data-livraison]').forEach(select => {
@@ -42,7 +59,11 @@ function choixActuels(zone) {
   return choix;
 }
 
-// Assignations à envoyer au backend : Map idCoursier -> [ids des livraisons].
+/**
+ * Assignations à envoyer au backend, lues dans les listes déroulantes de `zone`.
+ * @param {HTMLElement} zone
+ * @returns {Map<number, number[]>} idCoursier -> [ids des livraisons]
+ */
 export function lireAssignations(zone) {
   const parCoursier = new Map();
   for (const [idLivraison, idCoursier] of choixActuels(zone)) {
@@ -64,8 +85,14 @@ const FLECHE_BAS =
 // Filtre choisi (« toutes » ou « non-assignees ») : gardé d'un affichage à l'autre.
 let filtre = 'toutes';
 
-// Une ligne « flèche + adresse + durée ». textContent pour les valeurs venant
-// du backend (pas d'injection HTML).
+/**
+ * Une ligne « flèche + adresse + durée ». textContent pour les valeurs venant
+ * du backend (pas d'injection HTML).
+ * @param {string} fleche SVG de la flèche (FLECHE_HAUT ou FLECHE_BAS)
+ * @param {number} adresse id de l'intersection
+ * @param {number} duree temps sur place, en secondes
+ * @returns {HTMLSpanElement}
+ */
 function lignePoint(fleche, adresse, duree) {
   const ligne = document.createElement('span');
   ligne.className = 'liv-point';
@@ -78,11 +105,17 @@ function lignePoint(fleche, adresse, duree) {
   return ligne;
 }
 
-// Affiche la demande, avec pour chaque livraison une liste déroulante pour
-// choisir son coursier. `coursiers` vient de GET /api/coursiers.
-// Si les listes sont déjà affichées (ex. on vient d'ajouter un livreur), les
-// choix en cours sont conservés ; sinon on présélectionne le coursier auquel
-// le backend a déjà assigné la livraison.
+/**
+ * Affiche la demande, avec pour chaque livraison une liste déroulante pour
+ * choisir son coursier.
+ * Si les listes sont déjà affichées (ex. on vient d'ajouter un livreur), les
+ * choix en cours sont conservés ; sinon on présélectionne le coursier auquel
+ * le backend a déjà assigné la livraison.
+ * @param {object} data la demande (GET /api/demande)
+ * @param {object[]} coursiers les coursiers (GET /api/coursiers)
+ * @param {HTMLElement} zone élément où dessiner la liste
+ * @param {(id: number) => void} onDelete appelée avec l'id de la livraison à supprimer
+ */
 export function displayLivraisons(data, coursiers, zone, onDelete) {
   // Les erreurs sont traitées avant (appelerApi) : `data` est toujours valide.
   const choixEnCours = choixActuels(zone);
@@ -192,8 +225,10 @@ export function displayLivraisons(data, coursiers, zone, onDelete) {
   zone.append(entete, list);
   appliquerFiltre();
 
-  // Met à jour les compteurs du filtre et masque les lignes déjà assignées
-  // quand on ne veut voir que les non assignées.
+  /**
+   * Met à jour les compteurs du filtre et masque les lignes déjà assignées
+   * quand on ne veut voir que les non assignées.
+   */
   function appliquerFiltre() {
     const lignes = [...list.querySelectorAll('.liv-ligne')];
     let nbNonAssignees = 0;

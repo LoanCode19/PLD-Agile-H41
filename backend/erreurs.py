@@ -28,6 +28,8 @@ class ErreurMetier(Exception):
     status = 400  # code HTTP renvoye par l'API
 
     def __init__(self, message: str, details: dict | None = None):
+        """`message` : texte affichable ; `details` : données
+        complémentaires renvoyées au frontend (dict vide si None)."""
         super().__init__(message)
         self.message = message
         self.details = details or {}
@@ -65,6 +67,7 @@ class AdressesInconnues(ErreurMetier):
     code = "ADRESSES_INCONNUES"
 
     def __init__(self, adresses: list[int]):
+        """`adresses` : ids des intersections absentes de la carte."""
         super().__init__(
             f"Adresses absentes de la carte : {adresses[:5]}"
             f"{' ...' if len(adresses) > 5 else ''} (mauvaise carte ?)",
@@ -89,16 +92,22 @@ class DonneesManquantes(ErreurMetier):
 
 
 class CarteNonChargee(DonneesManquantes):
+    """Aucune carte n'a encore été uploadée."""
+
     code = "CARTE_NON_CHARGEE"
 
     def __init__(self):
+        """Message fixe, sans paramètre."""
         super().__init__("Aucune carte chargée : uploadez d'abord une carte")
 
 
 class LivraisonsNonChargees(DonneesManquantes):
+    """Aucune demande de livraisons n'a encore été uploadée."""
+
     code = "LIVRAISONS_NON_CHARGEES"
 
     def __init__(self):
+        """Message fixe, sans paramètre."""
         super().__init__(
             "Aucune livraison chargée : uploadez d'abord les livraisons"
         )
@@ -110,6 +119,7 @@ class AucuneLivraisonAssignee(DonneesManquantes):
     code = "AUCUNE_LIVRAISON_ASSIGNEE"
 
     def __init__(self, id_coursier: int):
+        """`id_coursier` : id du coursier concerné."""
         super().__init__(
             f"Aucune livraison assignée au coursier {id_coursier}",
             details={"coursier": id_coursier},
@@ -119,10 +129,13 @@ class AucuneLivraisonAssignee(DonneesManquantes):
 # --- Ressources introuvables -------------------------------------------------
 
 class CoursierInconnu(ErreurMetier):
+    """Aucun coursier n'a l'id demandé."""
+
     code = "COURSIER_INCONNU"
     status = 404
 
     def __init__(self, id_coursier: int):
+        """`id_coursier` : id du coursier concerné."""
         super().__init__(
             f"Aucun coursier avec l'id {id_coursier}",
             details={"coursier": id_coursier},
@@ -136,14 +149,18 @@ class AucunCoursier(ErreurMetier):
     status = 400
 
     def __init__(self):
+        """Message fixe, sans paramètre."""
         super().__init__("Aucun coursier à qui assigner les livraisons")
 
 
 class LivraisonsInconnues(ErreurMetier):
+    """Des ids de livraisons n'existent pas dans la demande."""
+
     code = "LIVRAISONS_INCONNUES"
     status = 404
 
     def __init__(self, ids: list[int]):
+        """`ids` : ids de livraisons introuvables."""
         super().__init__(
             f"Aucune livraison avec l'id {ids}", details={"livraisons": ids}
         )
@@ -156,6 +173,7 @@ class LivraisonEnDouble(ErreurMetier):
     status = 400
 
     def __init__(self, ids: list[int]):
+        """`ids` : ids des livraisons données à plusieurs coursiers."""
         super().__init__(
             f"Livraisons assignées à plusieurs coursiers : {ids}",
             details={"livraisons": ids},
@@ -180,6 +198,7 @@ class AdresseNonTrouvee(ErreurMetier):
     status = 400
 
     def __init__(self, adresse: str):
+        """`adresse` : le texte saisi par l'utilisateur."""
         super().__init__(
             f"L'adresse '{adresse}' n'a pas pu être trouvée sur OpenStreetMap",
             details={"adresse": adresse},
@@ -194,6 +213,8 @@ class AdresseHorsCarte(ErreurMetier):
     status = 400
 
     def __init__(self, adresse: str, distance_m: float, distance_max_m: float):
+        """`adresse` : le texte saisi ; `distance_m` : distance (m) à
+        l'intersection la plus proche ; `distance_max_m` : distance tolérée."""
         super().__init__(
             f"L'adresse '{adresse}' est à {distance_m:.0f} m de l'intersection "
             f"la plus proche (maximum {distance_max_m:.0f} m) : "
@@ -213,6 +234,7 @@ class ServiceGeocodeIndisponible(ErreurMetier):
     status = 503
 
     def __init__(self):
+        """Message fixe, sans paramètre."""
         super().__init__(
             "Le service de géocodage est temporairement indisponible"
         )

@@ -22,37 +22,49 @@ class Edge:
 
 
 class RouteGraph:
+    """Le plan de la ville : graphe orienté des intersections et tronçons."""
+
     def __init__(self):
+        """Graphe vide : le remplir avec construct_from_xml ou add_node/add_edge."""
         self.nodes = {}      # id -> Node
         self.adjacency = {}  # id -> liste de Edge sortants
 
     def add_node(self, node_id, latitude, longitude):
+        """Ajoute l'intersection `node_id` aux coordonnées (latitude, longitude)."""
         self.nodes[node_id] = Node(node_id, latitude, longitude)
         self.adjacency.setdefault(node_id, [])
 
     def add_edge(self, origin, destination, length, street_name=""):
-        """Ajoute un tronçon orienté origin -> destination."""
+        """Ajoute un tronçon orienté origin -> destination (ids de nœuds),
+        de longueur `length` en mètres.
+
+        Raises:
+            KeyError: origin ou destination n'est pas une intersection connue.
+        """
         if origin not in self.nodes or destination not in self.nodes:
             raise KeyError(f"Noeud inconnu dans le tronçon {origin} -> {destination}")
         self.adjacency[origin].append(Edge(origin, destination, length, street_name))
 
     def __contains__(self, node_id):
+        """`node_id in carte` : True si l'intersection existe."""
         return node_id in self.nodes
 
     @property
     def node_count(self):
+        """Nombre d'intersections."""
         return len(self.nodes)
 
     @property
     def edge_count(self):
+        """Nombre de tronçons (orientés)."""
         return sum(len(edges) for edges in self.adjacency.values())
 
     def get_connections(self, node_id):
-        """Liste des Edge sortant de node_id."""
+        """Renvoie la liste des Edge sortant de node_id (vide si inconnu)."""
         return self.adjacency.get(node_id, [])
 
     def construct_from_xml(self, xml_file):
-        """Remplit le graphe depuis un fichier XML de plan.
+        """Remplit le graphe depuis le fichier XML de plan `xml_file` (chemin).
 
         Raises:
             FichierCarteInvalide: fichier illisible, XML mal forme, attribut
@@ -106,7 +118,13 @@ class RouteGraph:
 
 
 def _attribut(element: ET.Element, nom: str, convertir, contexte: str):
-    """Lit un attribut obligatoire et le convertit (int, float...)."""
+    """Lit l'attribut obligatoire `nom` de `element`, le convertit avec
+    `convertir` (int, float...) et le renvoie.
+
+    Raises:
+        FichierCarteInvalide: attribut absent ou non convertible ; `contexte`
+            situe l'élément dans le message (ex : "Noeud 12").
+    """
     valeur = element.get(nom)
     if valeur is None:
         raise FichierCarteInvalide(f"{contexte} : attribut '{nom}' manquant")

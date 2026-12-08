@@ -18,17 +18,27 @@ class CalculTropLong(Exception):
 
 
 class ShortestPathFinder:
+    """Calcule la tournée d'un coursier : plus courts chemins entre ses arrêts
+    (Dijkstra), puis ordre de passage (Held-Karp, ou plus proche voisin si
+    c'est trop long)."""
+
     def __init__(
         self,
         graph: RouteGraph,
         demande: DemandeLivraisons,
         livraisons: list[Livraison] | None = None,
     ):
-        """
+        """Prépare le calcul : liste les arrêts et lance un Dijkstra depuis
+        chacun (c'est la partie coûteuse).
+
         Args:
+            graph: la carte.
             demande: donne l'entrepôt et l'heure de départ.
             livraisons: les livraisons à faire (celles d'un coursier) ;
                 si None, toutes celles de la demande.
+
+        Raises:
+            AdressesInconnues: un arrêt n'existe pas sur la carte.
         """
         self.graph = graph
         self.demande_livraisons = demande
@@ -68,7 +78,8 @@ class ShortestPathFinder:
             self._dijkstra(adresse, adresses)
 
     def calculer_tournee(self, delai: float = DELAI_MAX_CALCUL) -> Tournee:
-        """Nœuds du graphe à parcourir, de l'entrepôt à l'entrepôt.
+        """Renvoie la Tournee : nœuds du graphe à parcourir, de l'entrepôt à
+        l'entrepôt.
 
         Chaque nœud est un Passage : les arrêts (entrepôt, enlèvement,
         livraison) portent leurs horaires et leur livraison, les simples
@@ -77,6 +88,9 @@ class ShortestPathFinder:
 
         L'ordre des arrêts est optimal si Held-Karp finit en moins de delai
         secondes, sinon c'est celui du plus proche voisin.
+
+        Raises:
+            TourneeImpossible: un arrêt est inaccessible.
         """
         echeance = time.monotonic() + delai
         # L'approximation ne prend que quelques ms : on la calcule d'abord,
@@ -99,9 +113,9 @@ class ShortestPathFinder:
         return Tournee(chemin, depasse_heure_max)
 
     def _dijkstra(self, source: int, cibles: set[int]) -> None:
-        """Remplit distances[source] et predecesseurs[source].
-
-        Poids d'un tronçon = sa longueur (m).
+        """Remplit distances[source] et predecesseurs[source] par un Dijkstra
+        depuis l'adresse `source`. S'arrête dès que toutes les adresses
+        `cibles` sont atteintes. Poids d'un tronçon = sa longueur (m).
         """
 
         def relacher(troncon: Edge, distance_origine: float) -> None:
@@ -130,10 +144,12 @@ class ShortestPathFinder:
         self.distances[source] = {c: distance[c] for c in cibles if c in visited}
 
     def _noeuds_entre(self, depart: int, arrivee: int) -> list[int]:
-        """Nœuds traversés entre depart et arrivee (tous deux exclus)."""
+        """Renvoie les nœuds traversés entre les adresses depart et arrivee
+        (tous deux exclus), dans l'ordre du trajet."""
         noeuds = []
         if depart == arrivee:
             return noeuds
+        # On remonte les prédécesseurs depuis l'arrivée, puis on inverse.
         predecesseurs = self.predecesseurs[depart]
         noeud = predecesseurs[arrivee].origin
         while noeud != depart:
@@ -145,15 +161,19 @@ class ShortestPathFinder:
     def held_karp(
         self, echeance: float | None = None
     ) -> tuple[list[int], list[tuple[float, float]]]:
-        """Ordre de passage optimal (indices d'arrêts, de 0 à 0) et les
-        horaires (arrivée, départ) de chaque arrêt de l'ordre, en secondes
+        """Renvoie l'ordre de passage optimal (indices d'arrêts, de 0 à 0) et
+        les horaires (arrivée, départ) de chaque arrêt de l'ordre, en secondes
         après minuit.
 
-        Raises:
-            CalculTropLong: echeance (heure de time.monotonic()) dépassée.
+        Programmation dynamique : couche[état] = plus courte distance depuis
+        l'entrepôt pour atteindre cet état ; parent[état] = état d'avant.
 
-        couche[état] = plus courte distance depuis l'entrepôt pour atteindre
-        cet état ; parent[état] = état d'avant.
+        Args:
+            echeance: heure limite (de time.monotonic()) ; None = pas de limite.
+
+        Raises:
+            CalculTropLong: echeance dépassée.
+            TourneeImpossible: un arrêt est inaccessible.
         """
         n = len(self.arrets)
         D = self._matrice_distances()
@@ -161,20 +181,18 @@ class ShortestPathFinder:
             return [0, 0], self._horaires([0, 0], D)
 
         couche, parent = self._etats_de_depart(D)
+        # n - 1 arrêts hors entrepôt ; la 1re couche en visite déjà un.
         for _ in range(n - 2):
             couche = self._couche_suivante(couche, parent, D, echeance)
 
         etat_final = self._meilleur_retour(couche, D)
         ordre = self._reconstruire_ordre(etat_final, parent)
-        horaires = self._horaires(ordre, D)
-        return (
-            ordre,
-            horaires,
-        )  # horraires = [(arrivée, départ) de chaque arrêt de l'ordre,
-        # en secondes après minuit, horaires[-1][0] pour l'heure de fin]
+        horaires = self._horaires(ordre, D)  # horaires[-1][0] = heure de retour
+        return ordre, horaires
 
     def _matrice_distances(self) -> list[list[float]]:
-        """D[i][j] = distance (m) de l'arrêt i à l'arrêt j."""
+        """Renvoie la matrice D des distances entre arrêts : D[i][j] =
+        distance (m) de l'arrêt i à l'arrêt j, inf si inaccessible."""
         return [
             [self.distances[a].get(b, math.inf) for b in self.arrets]
             for a in self.arrets
@@ -182,36 +200,35 @@ class ShortestPathFinder:
 
     @staticmethod
     def _bit(arret: int) -> int:
-        """Bit de l'arrêt dans le masque (l'entrepôt n'en a pas)."""
+        """Renvoie le bit de l'arrêt d'indice `arret` dans le masque des
+        arrêts visités (l'entrepôt n'en a pas : l'arrêt 1 a le bit 0)."""
         return 1 << (arret - 1)
 
     def _peut_visiter(self, masque: int, arret: int) -> bool:
-        """Pas encore visité et, si c'est une livraison, colis déjà enlevé."""
+        """True si l'arrêt `arret` peut être le prochain, sachant les arrêts
+        déjà visités (`masque`) : pas encore visité et, si c'est une
+        livraison, colis déjà enlevé."""
         if masque & self._bit(arret):
             return False  # déjà visité
         est_livraison = arret % 2 == 0
         if est_livraison:
             enlevement = arret - 1
-            return bool(
-                masque & self._bit(enlevement)
-            )  # On peut si on a recup le colis
-        return True  # si c'est une recup de colis, on peut tt le temps
+            # On ne peut livrer que si le colis a déjà été enlevé.
+            return bool(masque & self._bit(enlevement))
+        return True  # un enlèvement est toujours possible
 
     def _etats_de_depart(
         self, D: list[list[float]]
     ) -> tuple[dict[Etat, float], dict[Etat, Etat | None]]:
-        """Un seul arrêt visité : forcément un enlèvement (indice impair)."""
-        couche: dict[Etat, float] = {}  # états avec un arrêt visité
-        parent: dict[
-            Etat, Etat | None
-        ] = {}  # parent de chaque état (None pour les états de départ)
-        for enlevement in range(
-            1, len(self.arrets), 2
-        ):  # tous les enlèvements initiaux possibles (cf indiçage tableau)
-            etat = (self._bit(enlevement), enlevement)  #:masque de l'état maj
-            couche[etat] = D[0][
-                enlevement
-            ]  # distance optimale pour arriver dans cet état
+        """Renvoie la première couche de Held-Karp (états avec un seul arrêt
+        visité : forcément un enlèvement, d'indice impair) avec la distance
+        depuis l'entrepôt, et le dict parent initial (None pour ces états)."""
+        couche: dict[Etat, float] = {}
+        parent: dict[Etat, Etat | None] = {}
+        # Indices impairs = enlèvements (voir self.arrets).
+        for enlevement in range(1, len(self.arrets), 2):
+            etat = (self._bit(enlevement), enlevement)
+            couche[etat] = D[0][enlevement]  # entrepôt -> cet enlèvement
             parent[etat] = None
         return couche, parent
 
@@ -222,7 +239,13 @@ class ShortestPathFinder:
         D: list[list[float]],
         echeance: float | None = None,
     ) -> dict[Etat, float]:
-        """États avec un arrêt visité de plus. Complète parent au passage."""
+        """Renvoie la couche suivante de Held-Karp : les états avec un arrêt
+        visité de plus que ceux de `couche`, et leur plus courte distance.
+        Complète `parent` au passage.
+
+        Raises:
+            CalculTropLong: `echeance` dépassée.
+        """
         suivante: dict[Etat, float] = {}
         for (masque, dernier), distance in couche.items():
             # Vérifié à chaque état : une couche seule peut durer des secondes.
@@ -231,7 +254,7 @@ class ShortestPathFinder:
             for arret in range(1, len(self.arrets)):
                 if not self._peut_visiter(masque, arret):
                     continue
-                etat = (masque | self._bit(arret), arret)
+                etat = (masque | self._bit(arret), arret)  # arret ajouté au masque
                 nouvelle = distance + D[dernier][arret]
                 if nouvelle < suivante.get(etat, math.inf):
                     suivante[etat] = nouvelle
@@ -239,7 +262,12 @@ class ShortestPathFinder:
         return suivante
 
     def _meilleur_retour(self, couche: dict[Etat, float], D: list[list[float]]) -> Etat:
-        """État final qui minimise la distance, retour à l'entrepôt compris."""
+        """Renvoie l'état de la dernière `couche` qui minimise la distance,
+        retour à l'entrepôt compris.
+
+        Raises:
+            TourneeImpossible: aucun état ne permet de revenir à l'entrepôt.
+        """
         meilleur_etat = None
         meilleure_distance = math.inf
         for etat, distance in couche.items():
@@ -258,7 +286,8 @@ class ShortestPathFinder:
     def _reconstruire_ordre(
         self, etat_final: Etat, parent: dict[Etat, Etat | None]
     ) -> list[int]:
-        """Ordre des arrêts (indices) pour atteindre l'état final."""
+        """Renvoie l'ordre des arrêts (indices, de 0 à 0) qui mène à
+        `etat_final`, en remontant le dict `parent`."""
         ordre = []
         etat = etat_final
         while etat is not None:
@@ -273,7 +302,8 @@ class ShortestPathFinder:
     def _horaires(
         self, ordre: list[int], D: list[list[float]]
     ) -> list[tuple[float, float]]:
-        """(heure d'arrivée, heure de départ) de chaque arrêt de l'ordre."""
+        """Renvoie (heure d'arrivée, heure de départ) de chaque arrêt de
+        `ordre`, en secondes après minuit (`D` : distances entre arrêts)."""
         heure = float(self.demande_livraisons.heure_depart)
         horaires = [(heure, heure)]  # départ de l'entrepôt
         for k in range(1, len(ordre)):
@@ -285,9 +315,10 @@ class ShortestPathFinder:
         return horaires
 
     def _duree_service(self, arret: int) -> int:
-        """Durée (s) passée sur place à cet arrêt."""
+        """Renvoie la durée (s) passée sur place à l'arrêt d'indice `arret`."""
         if arret == 0:
             return 0  # entrepôt
+        # Arrêts 2k+1 et 2k+2 -> livraison k.
         livraison = self.livraisons[(arret - 1) // 2]
         est_enlevement = arret % 2 == 1
         if est_enlevement:
@@ -295,7 +326,8 @@ class ShortestPathFinder:
         return livraison.duree_livraison
 
     def _passage_arret(self, arret: int, horaire: tuple[float, float]) -> Passage:
-        """Passage à l'arrêt d'indice arret, avec ses horaires (arrivée, départ)."""
+        """Renvoie le Passage à l'arrêt d'indice arret, avec ses horaires
+        `horaire` = (arrivée, départ)."""
         if arret == 0:
             return self._passage(
                 self.adresse_entrepot, TypeArret.ENTREPOT, None, horaire
@@ -312,7 +344,8 @@ class ShortestPathFinder:
         livraison: Livraison | None = None,
         horaire: tuple[float, float] | tuple[None, None] = (None, None),
     ) -> Passage:
-        """Passage par le nœud adresse (coordonnées lues dans le graphe)."""
+        """Renvoie le Passage par le nœud `adresse` (coordonnées lues dans le
+        graphe), de type `type`, avec sa livraison et ses horaires s'il y en a."""
         noeud = self.graph.nodes[adresse]
         heure_arrivee, heure_depart = horaire
         return Passage(
@@ -326,8 +359,8 @@ class ShortestPathFinder:
         )
 
     def plus_proche_voisin(self) -> tuple[list[int], list[tuple[float, float]]]:
-        """Ordre de passage approché (plus rapide que Held-Karp) et ses
-        horaires, au même format que held_karp().
+        """Renvoie un ordre de passage approché (plus rapide que Held-Karp) et
+        ses horaires, au même format que held_karp().
 
         Algorithme du plus proche voisin : on part de l'entrepôt, on va à
         l'arrêt le plus proche non visité, et on répète jusqu'à ce que tous
@@ -342,6 +375,7 @@ class ShortestPathFinder:
         masque = 0  # aucun arrêt visité
         while len(ordre) < len(self.arrets):
             dernier = ordre[-1]
+            # Arrêt autorisé le plus proche du dernier arrêt visité.
             prochain = min(
                 (
                     a

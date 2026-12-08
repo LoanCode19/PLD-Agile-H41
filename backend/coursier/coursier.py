@@ -32,7 +32,7 @@ class Coursier:
     tournee: Tournee | None = None
 
     def remplacer_livraisons(self, nouvelles: list[Livraison]) -> None:
-        """Remplace les livraisons du coursier. Si ce sont les mêmes (ordre
+        """Remplace les livraisons du coursier par `nouvelles`. Si ce sont les mêmes (ordre
         ignoré), rien ne change et la tournée déjà calculée est gardée ;
         sinon elle est remise à None, car elle ne correspond plus."""
         if {l.id for l in nouvelles} == {l.id for l in self.livraisons}:

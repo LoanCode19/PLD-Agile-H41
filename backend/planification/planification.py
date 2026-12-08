@@ -36,12 +36,13 @@ class Planification:
     """
 
     def __init__(self, carte: RouteGraph):
+        """Planification vide (sans coursier ni demande) sur la `carte` donnée."""
         self.carte = carte
         self.coursiers: dict[int, Coursier] = {}
         self.demande: DemandeLivraisons | None = None
 
     def coursier(self, id: int) -> Coursier:
-        """Le coursier d'id donné.
+        """Renvoie le coursier d'id `id`.
 
         Raises:
             CoursierInconnu: aucun coursier avec cet id.
@@ -49,16 +50,22 @@ class Planification:
         if id not in self.coursiers:
             raise CoursierInconnu(id)
         return self.coursiers[id]
+
     def supprimer_coursier(self, id: int) -> None:
-        """Supprime un coursier sans supprimer ses livraisons."""
-        self.coursier(id)
+        """Supprime le coursier d'id `id`. Ses livraisons restent dans la
+        demande, sans coursier.
+
+        Raises:
+            CoursierInconnu: aucun coursier avec cet id.
+        """
+        self.coursier(id)  # lève CoursierInconnu si l'id n'existe pas
         del self.coursiers[id]
 
     def charger_demandes(self, fichier: str | Path) -> DemandeLivraisons:
-        """Charge un fichier XML de demandes. Les livraisons et la tournée de
-        chaque coursier sont effacées, même si le fichier est refusé : elles
-        portaient sur l'ancienne demande. Si le fichier est refusé, aucune
-        demande ne reste chargée.
+        """Charge le fichier XML de demandes `fichier` et renvoie la demande.
+        Les livraisons et la tournée de chaque coursier sont effacées, même si
+        le fichier est refusé : elles portaient sur l'ancienne demande. Si le
+        fichier est refusé, aucune demande ne reste chargée.
 
         Raises:
             FichierLivraisonsInvalide: fichier illisible ou mal formé.
@@ -76,8 +83,10 @@ class Planification:
         self.demande = demande
         return demande
 
-    def verifier_adresses(self, demande: DemandeLivraisons):
-        """Le parseur ne vérifie que le format du fichier. On contrôle ici que
+    def verifier_adresses(self, demande: DemandeLivraisons) -> None:
+        """Vérifie que chaque adresse de `demande` existe sur la carte.
+
+        Le parseur ne vérifie que le format du fichier. On contrôle ici que
         chaque adresse (entrepôt, enlèvements, livraisons) existe sur la
         carte avant d'accepter la demande : un fichier prévu pour une autre
         carte est ainsi refusé dès le chargement.
@@ -93,14 +102,24 @@ class Planification:
             raise AdressesInconnues(inconnues)
 
     def supprimer_livraison(self, id: int) -> DemandeLivraisons:
-        """Retire la livraison et invalide les tournées qui en dépendent."""
+        """Retire la livraison d'id `id` de la demande et des coursiers, et
+        invalide les tournées qui en dépendent.
+
+        Returns:
+            La demande mise à jour.
+
+        Raises:
+            LivraisonsNonChargees: aucune demande chargée.
+            LivraisonsInconnues: aucune livraison avec cet id.
+        """
         if self.demande is None:
             raise LivraisonsNonChargees()
 
         if not any(l.id == id for l in self.demande.livraisons):
             raise LivraisonsInconnues([id])
 
-        # Suppression dans la demande globale.
+        # Suppression dans la demande globale. [:] modifie la liste sur place
+        # (DemandeLivraisons est frozen : on ne peut pas réassigner l'attribut).
         self.demande.livraisons[:] = [
             l for l in self.demande.livraisons if l.id != id
         ]
@@ -114,6 +133,7 @@ class Planification:
                 coursier.tournee = None
 
         return self.demande
+
     def assigner_automatiquement(
         self, ids: list[int], assignees: dict[int, list[int]]
     ) -> None:
@@ -141,6 +161,7 @@ class Planification:
         choisis = [self.coursier(i) for i in dict.fromkeys(ids)]
 
         par_id = {l.id: l for l in self.demande.livraisons}
+        # Parcourt les ids de livraisons de tous les coursiers de assignees.
         inconnues = [i for ids_l in assignees.values() for i in ids_l if i not in par_id]
         if inconnues:
             raise LivraisonsInconnues(inconnues)
@@ -148,6 +169,7 @@ class Planification:
             self.coursier(id_coursier)  # CoursierInconnu si absent
 
         manuelles = [i for ids_l in assignees.values() for i in ids_l]
+        # Ids présents plus d'une fois = donnés à plusieurs coursiers.
         doublons = sorted({i for i in manuelles if manuelles.count(i) > 1})
         if doublons:
             raise LivraisonEnDouble(doublons)
@@ -188,8 +210,9 @@ class Planification:
         return repartir(self.carte, demande, copies)
 
     def calculer_tournee(self, id: int) -> Tournee:
-        """Calcule la tournée du coursier pour les livraisons qui lui sont
-        assignées (la demande chargée donne l'entrepôt et l'heure de départ).
+        """Calcule la tournée du coursier d'id `id` pour les livraisons qui lui
+        sont assignées (la demande chargée donne l'entrepôt et l'heure de
+        départ), la lui enregistre et la renvoie.
 
         Raises:
             CoursierInconnu: aucun coursier avec cet id.
@@ -248,7 +271,8 @@ class Planification:
         return [l for l in self.demande.livraisons if l.id not in assignees]
 
     def _points(self, livraisons: list[Livraison]) -> list[Passage]:
-        """Enlèvement puis livraison de chaque livraison, avec coordonnées."""
+        """Renvoie un Passage pour l'enlèvement puis la livraison de chacune
+        des `livraisons`, avec ses coordonnées (sans horaires)."""
         points = []
         for livraison in livraisons:
             for type, adresse in (

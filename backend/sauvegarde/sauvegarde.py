@@ -50,13 +50,14 @@ RACINE = "planification"
 
 
 def _heure(secondes: int) -> str:
-    """28800 -> '8:0:0' (format HH:MM:SS accepté par le parseur)."""
+    """Convertit des secondes après minuit en heure texte, au format
+    HH:MM:SS accepté par le parseur (28800 -> '8:0:0')."""
     return f"{secondes // 3600}:{secondes % 3600 // 60}:{secondes % 60}"
 
 
 def exporter(p: Planification) -> bytes:
-    """Renvoie la planification (carte, demande, coursiers et leurs
-    livraisons) sous forme de fichier XML.
+    """Renvoie la planification `p` (carte, demande, coursiers et leurs
+    livraisons) sous forme de fichier XML (octets UTF-8).
 
     Raises:
         LivraisonsNonChargees: aucune demande chargée.
@@ -114,6 +115,8 @@ def exporter(p: Planification) -> bytes:
 
 
 def _enfant(parent: ET.Element, tag: str) -> ET.Element:
+    """Renvoie le premier enfant <tag> de `parent`, ou lève
+    FichierSauvegardeInvalide s'il est absent."""
     element = parent.find(tag)
     if element is None:
         raise FichierSauvegardeInvalide(f"Élément <{tag}> manquant")
@@ -121,6 +124,8 @@ def _enfant(parent: ET.Element, tag: str) -> ET.Element:
 
 
 def _attribut(element: ET.Element, nom: str, contexte: str) -> str:
+    """Renvoie l'attribut obligatoire `nom` de `element`, ou lève
+    FichierSauvegardeInvalide (`contexte` situe l'élément dans le message)."""
     valeur = element.get(nom)
     if valeur is None:
         raise FichierSauvegardeInvalide(f"{contexte} : attribut '{nom}' manquant")
@@ -128,7 +133,8 @@ def _attribut(element: ET.Element, nom: str, contexte: str) -> str:
 
 
 def _entier(element: ET.Element, nom: str, contexte: str) -> int:
-    """Attribut entier obligatoire, au moins 1 (ids et numéros)."""
+    """Renvoie l'attribut `nom` de `element` converti en entier d'au moins 1
+    (ids et numéros), ou lève FichierSauvegardeInvalide."""
     valeur = _attribut(element, nom, contexte)
     if not valeur.isdecimal() or int(valeur) < 1:
         raise FichierSauvegardeInvalide(
@@ -138,7 +144,13 @@ def _entier(element: ET.Element, nom: str, contexte: str) -> int:
 
 
 def _lire_coursiers(element: ET.Element | None, p: Planification):
-    """Ajoute à `p` les coursiers de l'élément <coursiers> (absent = aucun)."""
+    """Ajoute à la planification `p` (dont la demande est déjà chargée) les
+    coursiers de l'élément <coursiers> (None = aucun coursier).
+
+    Raises:
+        FichierSauvegardeInvalide: id en double, attribut manquant ou
+            numéro de livraison inexistant.
+    """
     if element is None:
         return
     livraisons_demande = p.demande.livraisons
@@ -169,9 +181,9 @@ def _lire_coursiers(element: ET.Element | None, p: Planification):
 
 
 def importer(contenu: bytes) -> Planification:
-    """Construit une nouvelle planification depuis un fichier de sauvegarde
-    (sans tournées : voir l'en-tête du module). Ne modifie rien d'existant :
-    c'est à l'appelant de la mettre en place.
+    """Construit et renvoie une nouvelle planification depuis le contenu
+    d'un fichier de sauvegarde (sans tournées : voir l'en-tête du module).
+    Ne modifie rien d'existant : c'est à l'appelant de la mettre en place.
 
     Raises:
         FichierSauvegardeInvalide: XML mal formé, élément ou attribut manquant
