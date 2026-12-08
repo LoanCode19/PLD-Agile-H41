@@ -7,14 +7,11 @@ import { creerBoutonSupprimer } from './boutonSupprimer.js';
 // et, en bas, un formulaire pour en ajouter un.
 // `onChange(coursiers)` est appelé à chaque fois que la liste des coursiers
 // est relue depuis le backend (au démarrage, après un ajout ou une resynchronisation).
-// `onActualiser()` : appelé par le bouton « Actualiser la liste » (par défaut,
-// relit seulement les coursiers).
-export function setupLivreurs(zone, { onChange, onActualiser, onDelete } = {}) {
+// Pas de bouton « Actualiser » : main.js resynchronise à l'ouverture de l'onglet
+// et au retour sur la page.
+export function setupLivreurs(zone, { onChange, onDelete } = {}) {
   zone.innerHTML = `
     <ul id="livreur-table" class="livreur-liste defile"></ul>
-    <div class="livreur-actualiser">
-      <button id="afficher-livreurs" class="livreur-lien" type="button">Actualiser la liste</button>
-    </div>
     <form id="livreur-formulaire" class="livreur-formulaire" novalidate>
       <div class="livreur-form-titre">Ajouter un livreur</div>
       <div class="form-grille">
@@ -29,7 +26,6 @@ export function setupLivreurs(zone, { onChange, onActualiser, onDelete } = {}) {
     </form>
   `;
 
-  const afficherBouton = zone.querySelector('#afficher-livreurs');
   const formulaire = zone.querySelector('#livreur-formulaire');
   const champPrenom = formulaire.elements.prenom;
   const champNom = formulaire.elements.nom;
@@ -102,12 +98,6 @@ export function setupLivreurs(zone, { onChange, onActualiser, onDelete } = {}) {
     onChange?.(coursiersConnus);
     return true;
   }
-
-  afficherBouton.addEventListener('click', async () => {
-    afficherMessage('');
-    if (onActualiser) await onActualiser();
-    else await chargerCoursiers();
-  });
 
   formulaire.addEventListener('submit', async (event) => {
     event.preventDefault();

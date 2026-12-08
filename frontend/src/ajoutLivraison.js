@@ -1,19 +1,20 @@
 import { API, appelerApi } from './api.js';
 
-// Deuxième ligne sous une adresse : on tape une adresse texte, le backend la
-// géocode et renvoie l'intersection la plus proche, dont l'id remplit le
-// champ `cible` (adresse_enlevement ou adresse_livraison).
+// Chaque adresse se saisit en texte : le backend la géocode et renvoie
+// l'intersection la plus proche, dont l'id est envoyé à addNewDelivery.
 const ICONE_LOUPE =
   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" ' +
   'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-const ligneRecherche = (cible, libelle) => `
-  <div class="champ recherche-adresse">
+const champAdresse = (cible, libelle) => `
+  <div class="champ">
+    <label for="recherche-${cible}">Adresse ${libelle}</label>
     <div class="recherche">
-      <input type="text" data-cible="${cible}" placeholder="ou rechercher une adresse"
-             aria-label="Rechercher l'adresse ${libelle}" />
+      <input type="text" id="recherche-${cible}" data-cible="${cible}"
+             placeholder="Ex. Gare Part-Dieu, Lyon" autocomplete="off" />
       <button type="button" class="bouton-secondaire" data-cible="${cible}"
               title="Rechercher" aria-label="Rechercher l'adresse ${libelle}">${ICONE_LOUPE}</button>
     </div>
+    <span class="adresse-trouvee" data-cible="${cible}" hidden></span>
   </div>`;
 
 // Formulaire « Ajouter une livraison », affiché dans le panneau Livraisons
@@ -22,18 +23,9 @@ const ligneRecherche = (cible, libelle) => `
 export function setupAjoutLivraison(zone, onAjout = () => {}) {
   zone.innerHTML = `
     <form id="form-ajout-livraison" class="ajout-formulaire">
+      ${champAdresse('adresse_enlevement', "d'enlèvement")}
+      ${champAdresse('adresse_livraison', 'de livraison')}
       <div class="form-grille">
-        <label class="champ">
-          Adresse d'enlèvement
-          <input type="number" name="adresse_enlevement" min="1" step="1" required />
-        </label>
-        <label class="champ">
-          Adresse de livraison
-          <input type="number" name="adresse_livraison" min="1" step="1" required />
-        </label>
-        ${ligneRecherche('adresse_enlevement', "d'enlèvement")}
-        ${ligneRecherche('adresse_livraison', 'de livraison')}
-
         <fieldset class="champ champ-duree">
           <legend>Durée d'enlèvement</legend>
           <div class="duree">
@@ -62,6 +54,16 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
   const message = zone.querySelector('#message-ajout-livraison');
   const boutonAjouter = formulaire.querySelector('button[type="submit"]');
   const boutonsRecherche = formulaire.querySelectorAll('.recherche button');
+  // Intersections trouvées pour chaque adresse (null tant qu'aucune recherche n'a abouti).
+  const intersections = { adresse_enlevement: null, adresse_livraison: null };
+
+  // Mémorise l'intersection de `cible` et l'affiche sous le champ (rien si id = null).
+  function choisirIntersection(cible, id) {
+    intersections[cible] = id;
+    const trouvee = formulaire.querySelector(`.adresse-trouvee[data-cible="${cible}"]`);
+    trouvee.hidden = id === null;
+    trouvee.textContent = id === null ? '' : `✓ Intersection ${id}`;
+  }
 
   // type : '' (neutre), 'success', 'warning' ou 'error' (classes de app.css).
   function afficherMessage(texte, type = '') {
@@ -69,8 +71,7 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
     message.className = `message ${type}`.trim();
   }
 
-  // Géocode le texte saisi pour `cible` et remplit le champ avec l'id de
-  // l'intersection trouvée (GET /api/geocode-node).
+  // Géocode le texte saisi pour `cible` (GET /api/geocode-node).
   async function rechercherAdresse(cible) {
     const champTexte = formulaire.querySelector(`.recherche input[data-cible="${cible}"]`);
     const bouton = formulaire.querySelector(`.recherche button[data-cible="${cible}"]`);
@@ -83,8 +84,8 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
     afficherMessage('Recherche de l\'adresse...');
     try {
       const node = await appelerApi(`${API}/geocode-node?${new URLSearchParams({ adresse: texte })}`);
-      formulaire.elements[cible].value = node.id;
-      afficherMessage(`Adresse trouvée : intersection ${node.id}.`, 'success');
+      choisirIntersection(cible, node.id);
+      afficherMessage('');
     } catch (e) {
       afficherMessage(`Erreur : ${e.message}`, 'error');
     } finally {
@@ -94,16 +95,24 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
 
   boutonsRecherche.forEach(bouton =>
     bouton.addEventListener('click', () => rechercherAdresse(bouton.dataset.cible)));
-  // Entrée dans un champ de recherche : lance la recherche au lieu d'envoyer le formulaire.
-  formulaire.querySelectorAll('.recherche input').forEach(champ =>
+  formulaire.querySelectorAll('.recherche input').forEach(champ => {
+    // Entrée : lance la recherche au lieu d'envoyer le formulaire.
     champ.addEventListener('keydown', event => {
       if (event.key !== 'Enter') return;
       event.preventDefault();
       rechercherAdresse(champ.dataset.cible);
-    }));
+    });
+    // Texte modifié : l'intersection trouvée ne correspond plus.
+    champ.addEventListener('input', () => choisirIntersection(champ.dataset.cible, null));
+  });
 
   formulaire.addEventListener('submit', async (event) => {
     event.preventDefault();
+
+    if (intersections.adresse_enlevement === null || intersections.adresse_livraison === null) {
+      afficherMessage("Recherchez les deux adresses (bouton loupe) avant d'ajouter la livraison.", 'warning');
+      return;
+    }
 
     // Conversion des durées en secondes.
     const dureeEnlevement =
@@ -115,11 +124,8 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
       formulaire.elements.secondes_livraison.valueAsNumber;
 
     const livraison = {
-      adresse_enlevement:
-        formulaire.elements.adresse_enlevement.valueAsNumber,
-
-      adresse_livraison:
-        formulaire.elements.adresse_livraison.valueAsNumber,
+      adresse_enlevement: intersections.adresse_enlevement,
+      adresse_livraison: intersections.adresse_livraison,
 
       duree_enlevement: dureeEnlevement,
 
@@ -139,6 +145,8 @@ export function setupAjoutLivraison(zone, onAjout = () => {}) {
       afficherMessage('Livraison ajoutée avec succès.', 'success');
 
       formulaire.reset();
+      choisirIntersection('adresse_enlevement', null);
+      choisirIntersection('adresse_livraison', null);
 
       // Actualisation de la demande et de la liste des livraisons.
       try {

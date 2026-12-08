@@ -100,9 +100,16 @@
               </div>
               <section class="tiroir-panneau" data-panneau="livraisons">
                 <div id="livraisons"><p class="vide">Aucune livraison chargée.</p></div>
-                <button type="button" class="bouton-secondaire" id="bouton-assigner-auto" disabled>
-                  Assigner automatiquement
-                </button>
+                <div class="assign-auto">
+                  <button type="button" class="bouton-assigner" id="bouton-assigner-auto"
+                          aria-describedby="aide-assigner-auto" disabled>
+                    <span class="bouton-assigner-icone" aria-hidden="true">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4V2"/><path d="M15 16v-2"/><path d="M8 9h2"/><path d="M20 9h2"/><path d="M17.8 11.8 19 13"/><path d="M15 9h.01"/><path d="M17.8 6.2 19 5"/><path d="m3 21 9-9"/><path d="M12.2 6.2 11 5"/></svg>
+                    </span>
+                    <span class="bouton-assigner-libelle">Assigner automatiquement</span>
+                  </button>
+                  <p class="assign-auto-aide" id="aide-assigner-auto"></p>
+                </div>
                 <details class="ajout-livraison">
                   <summary>Ajouter une livraison</summary>
                   <div id="ajout-livraison"></div>

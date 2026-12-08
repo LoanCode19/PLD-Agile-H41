@@ -122,11 +122,29 @@ async function uploader(input, url) {
   return appelerApi(url, { method: 'POST', body: formData });
 }
 
+// Bouton « Assigner automatiquement » : inactif s'il n'y a rien à répartir,
+// avec la raison affichée en dessous.
+const aideAssignerAuto = document.getElementById('aide-assigner-auto');
+
+function majBoutonAssigner() {
+  const libres = [...zoneLivraisons.querySelectorAll('select[data-livraison]')]
+    .filter(s => s.value === '');
+  let raison = '';
+  if (!demandeCourante) raison = 'Chargez des livraisons pour les répartir.';
+  else if (coursiersCourants.length === 0) raison = 'Ajoutez au moins un livreur.';
+  else if (libres.length === 0) raison = 'Toutes les livraisons ont un livreur.';
+  boutonAssignerAuto.disabled = raison !== '';
+  aideAssignerAuto.textContent = raison;
+}
+
+// Un choix dans une liste déroulante peut libérer ou assigner une livraison.
+zoneLivraisons.addEventListener('change', majBoutonAssigner);
+
 function viderLivraisons() {
   demandeCourante = null;
   zoneLivraisons.innerHTML = '<p class="vide">Aucune livraison chargée.</p>';
   badgeLivraisons.textContent = '';
-  boutonAssignerAuto.disabled = true;
+  majBoutonAssigner();
 }
 
 // Remet l'affichage « sans livraisons » (tournée, liste, étape 2, boutons).
@@ -150,7 +168,7 @@ function oublierCarte() {
 // Relit l'état du backend et efface ce qu'il n'a plus : coursiers, carte,
 // livraisons. Utile quand le backend a redémarré (il perd tout) sans que la
 // page soit rechargée. Appelée à l'ouverture d'un onglet, au retour sur la
-// page, sur « Actualiser la liste » et quand une requête signale qu'une
+// page et quand une requête signale qu'une
 // donnée manque. Si le backend est injoignable, on ne touche à rien.
 let synchroEnCours = false;
 async function synchroniser() {
@@ -193,7 +211,7 @@ function afficherLivraisons(coursiers) {
       supprimerLivraison
     );
   }
-  boutonAssignerAuto.disabled = !demandeCourante || coursiers.length === 0;
+  majBoutonAssigner();
 }
 // Redessine les tournées valides et les points sans tournée.
 async function redessinerTournees(coursiers) {
@@ -296,8 +314,8 @@ async function supprimerCoursier(id) {
   }
 
   suppressionEnCours = true;
-  boutonTournees.disabled = true;
   boutonAssignerAuto.disabled = true;
+  boutonTournees.disabled = true;
   boutonSauvegarderPlanification.disabled = true;
 
   let supprime = false;
@@ -340,8 +358,7 @@ async function supprimerCoursier(id) {
     suppressionEnCours = false;
     boutonTournees.disabled = !demandeCourante;
     boutonSauvegarderPlanification.disabled = !demandeCourante;
-    boutonAssignerAuto.disabled =
-      !demandeCourante || coursiersCourants.length === 0;
+    majBoutonAssigner();
   }
 }
 // Assigne les livraisons : celles choisies à la main dans le front sont gardées,
@@ -371,7 +388,7 @@ async function assignerAutomatiquement() {
   } catch (e) {
     afficherErreur(e, statut);
   } finally {
-    boutonAssignerAuto.disabled = !demandeCourante || coursiersCourants.length === 0;
+    majBoutonAssigner();
   }
 }
 
@@ -595,7 +612,6 @@ boutonSauvegarderPlanification.addEventListener('click', async () => {
 // (les choix en cours sont gardés).
 const livreurs = setupLivreurs(document.getElementById('livreurs'), {
   onChange: afficherLivraisons,
-  onActualiser: synchroniser,
   onDelete: supprimerCoursier,
 });
 
