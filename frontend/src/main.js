@@ -194,7 +194,6 @@ function afficherLivraisons(coursiers) {
     );
   }
   boutonAssignerAuto.disabled = !demandeCourante || coursiers.length === 0;
-  if (demandeCourante) displayLivraisons(demandeCourante, coursiers, zoneLivraisons);
 }
 // Redessine les tournées valides et les points sans tournée.
 async function redessinerTournees(coursiers) {
