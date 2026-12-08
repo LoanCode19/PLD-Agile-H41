@@ -31,10 +31,10 @@ button, select, input { font: inherit; }
 }
 .marque { display: flex; align-items: center; gap: 10px; flex: none; }
 .marque-logo {
-  width: 34px; height: 34px; border-radius: 9px;
-  background: #0f172a; color: #fff;
+  width: 76px; height: 56px; margin-left: -16px;
   display: flex; align-items: center; justify-content: center;
 }
+.marque-logo img { max-width: 64px; max-height: 100%; }
 .marque-nom { font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
 
 .etapes { display: flex; align-items: center; gap: 8px; flex: none; }

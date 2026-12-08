@@ -212,6 +212,28 @@ def test_perf_gros_fichiers(plan, nom_demande, tmp_path):
     assert duree < LIMITE_PERF_S
 
 
+@pytest.mark.lent
+def test_limite_douze_livraisons(tmp_path):
+    """demandeGrand12Lent.xml (fourni) : limite de Held-Karp, dont le temps
+    croît de façon exponentielle (9 livraisons ~5 s, 11 ~1 min). Pas de
+    limite de temps : on vérifie que le résultat reste correct et on affiche
+    la durée. Ignoré par défaut, lancer avec : pytest -m lent -s
+    """
+    demande = charger_demande("demandeGrand12Lent.xml", tmp_path)
+
+    debut = time.perf_counter()
+    tournee = ShortestPathFinder(charger_plan("grandPlan.xml"), demande).calculer_tournee()
+    duree = time.perf_counter() - debut
+
+    print(f"\ndemandeGrand12Lent.xml : retour {hms(tournee.heure_retour)} | calcul {duree:.1f} s")
+    arrets = tournee.arrets
+    assert arrets[0].adresse == arrets[-1].adresse == demande.adresse_entrepot
+    assert len(arrets) == 2 * len(demande.livraisons) + 2
+    for livraison in demande.livraisons:  # enlevée avant d'être livrée
+        types = [a.type for a in arrets if a.livraison == livraison]
+        assert types == [TypeArret.ENLEVEMENT, TypeArret.LIVRAISON]
+
+
 def test_arret_inaccessible():
     g = graphe([(1, 2, 100), (2, 1, 100)])
     g.add_node(3, 45.0, 4.0)  # aucun tronçon n'y mène
@@ -272,6 +294,18 @@ def test_calculer_tournee_signale_le_depassement_sans_lever():
     assert tournee.heure_retour > HEURE_MAX_RETOUR
 
 
+def test_fichier_depassement_renvoie_la_tournee_avec_alerte(tmp_path):
+    """demandeGrand9Depassement.xml (fourni) : impossible de rentrer avant
+    13h. La tournée doit quand même être calculée, avec l'alerte levée."""
+    demande = charger_demande("demandeGrand9Depassement.xml", tmp_path)
+    tournee = ShortestPathFinder(charger_plan("grandPlan.xml"), demande).calculer_tournee()
+
+    print(f"\ndemandeGrand9Depassement.xml : retour {hms(tournee.heure_retour)}")
+    assert tournee.depasse_heure_max
+    assert tournee.heure_retour > HEURE_MAX_RETOUR
+    arrets = tournee.arrets
+    assert arrets[0].adresse == arrets[-1].adresse == demande.adresse_entrepot
+    assert len(arrets) == 2 * len(demande.livraisons) + 2
 # Limite de temps de Held-Karp
 
 
