@@ -514,4 +514,111 @@ class TestGeocode:
             400,
             "ADRESSE_NON_TROUVEE",
         )
+class TestSuppressionLivraison:
+
+    def test_supprime_livraison_non_assignee(
+        self, client_avec_livraisons
+    ):
+        client = client_avec_livraisons
+
+        reponse = client.delete("/api/livraisons/1")
+
+        assert reponse.status_code == 200
+        assert reponse.json()["livraisons"] == []
+        assert client.get("/api/points-livraisons").json() == []
+        assert client.get("/api/points-non-assignes").json() == []
+
+
+    def test_supprime_livraison_assignee(
+        self, client_avec_carte
+    ):
+        client = client_avec_carte
+
+        assert upload(
+            client,
+            "/api/upload-livraisons",
+            RESSOURCES / "demandePetit2.xml"
+        ).status_code == 200
+
+        ajouter_coursier(client)
+
+        assert client.post(
+            "/api/coursiers/1/assignLivraisons",
+            json=[1, 2]
+        ).status_code == 200
+
+        reponse = client.delete("/api/livraisons/1")
+
+        assert reponse.status_code == 200
+        assert [
+            l["id"] for l in reponse.json()["livraisons"]
+        ] == [2]
+
+        coursier = client.get("/api/coursiers/1").json()
+
+        assert [l["id"] for l in coursier["livraisons"]] == [2]
+        assert coursier["tournee"] is None
+
+        points = client.get("/api/points-livraisons").json()
+
+        assert {p["livraison"]["id"] for p in points} == {2}
+
+        assert client.post(
+            "/api/coursiers/1/assignLivraisons",
+            json=[2]
+        ).status_code == 200
+
+        assert client.get(
+            "/api/exporterPlanification"
+        ).status_code == 200
+
+
+    def test_id_inconnu(self, client_avec_livraisons):
+        client = client_avec_livraisons
+
+        erreur(
+            client.delete("/api/livraisons/99"),
+            404,
+            "LIVRAISONS_INCONNUES"
+        )
+
+        assert len(
+            client.get("/api/demande").json()["livraisons"]
+        ) == 1
+
+
+    def test_sans_demande(self, client_avec_carte):
+        erreur(
+            client_avec_carte.delete("/api/livraisons/1"),
+            409,
+            "LIVRAISONS_NON_CHARGEES"
+        )
+
+
+    def test_ajout_apres_suppression(
+        self, client_avec_carte
+    ):
+        client = client_avec_carte
+
+        assert upload(
+            client,
+            "/api/upload-livraisons",
+            RESSOURCES / "demandePetit2.xml"
+        ).status_code == 200
+
+        assert client.delete(
+            "/api/livraisons/1"
+        ).status_code == 200
+
+        reponse = TestAjoutLivraison().ajouter(
+            client,
+            TestAjoutLivraison.A,
+            TestAjoutLivraison.B
+        )
+
+        assert reponse.status_code == 200
+
+        assert [
+            l["id"] for l in reponse.json()["livraisons"]
+        ] == [2, 3]
 

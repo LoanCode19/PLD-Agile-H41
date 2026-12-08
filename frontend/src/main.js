@@ -180,9 +180,106 @@ window.addEventListener('focus', synchroniser);
 // (rien à faire tant qu'aucune livraison n'est chargée).
 function afficherLivraisons(coursiers) {
   badgeLivreurs.textContent = coursiers.length || '';
-  if (demandeCourante) displayLivraisons(demandeCourante, coursiers, zoneLivraisons);
+
+  if (demandeCourante) {
+    displayLivraisons(
+      demandeCourante,
+      coursiers,
+      zoneLivraisons,
+      supprimerLivraison
+    );
+  }
+}
+// Redessine les tournées valides et les points sans tournée.
+async function redessinerTournees(coursiers) {
+  const points = await appelerApi(`${API}/points-livraisons`);
+
+  const avecTournee = new Set(
+    coursiers
+      .filter(c => c.tournee?.chemin?.length > 0)
+      .flatMap(c => c.livraisons.map(l => l.id))
+  );
+
+  const assignes = new Set(
+    coursiers.flatMap(c => c.livraisons.map(l => l.id))
+  );
+
+  const restants = points.filter(
+    p => !avecTournee.has(p.livraison.id)
+  );
+
+  displayTournees(coursiers, tourneeLayer, zoneTournees);
+
+  displayPointsNonAssignes(
+    restants.filter(p => !assignes.has(p.livraison.id)),
+    tourneeLayer,
+    zoneTournees
+  );
+
+  displayPointsNonAssignes(
+    restants.filter(p => assignes.has(p.livraison.id)),
+    tourneeLayer,
+    zoneTournees,
+    true
+  );
 }
 
+
+let suppressionEnCours = false;
+
+async function supprimerLivraison(id) {
+  if (suppressionEnCours || boutonTournees.disabled) return;
+
+  if (!window.confirm(`Supprimer la livraison ${id} ?`)) {
+    return;
+  }
+
+  suppressionEnCours = true;
+  boutonTournees.disabled = true;
+  boutonSauvegarderPlanification.disabled = true;
+
+  let supprimee = false;
+
+  try {
+    demandeCourante = await appelerApi(
+      `${API}/livraisons/${id}`,
+      { method: 'DELETE' }
+    );
+
+    supprimee = true;
+
+    badgeLivraisons.textContent =
+      demandeCourante.livraisons.length;
+
+    effacerTournee();
+
+    const coursiers = await appelerApi(`${API}/tournee`);
+
+    afficherLivraisons(coursiers);
+
+    await redessinerTournees(coursiers);
+
+    afficherStatut(
+      'Livraison supprimée. Recalculez les tournées si nécessaire.',
+      'ok'
+    );
+
+  } catch (e) {
+    if (supprimee) {
+      afficherStatut(
+        `Livraison supprimée, mais actualisation impossible : ${e.message}`,
+        'erreur'
+      );
+    } else {
+      afficherErreur(e, statut);
+    }
+
+  } finally {
+    suppressionEnCours = false;
+    boutonTournees.disabled = !demandeCourante;
+    boutonSauvegarderPlanification.disabled = !demandeCourante;
+  }
+}
 // 1. Carte : l'upload part dès qu'un fichier est choisi.
 // Une nouvelle carte oublie les livraisons précédentes.
 fileInputCarte.addEventListener('change', async () => {
@@ -413,11 +510,7 @@ const ajout = setupAjoutLivraison(
     // redessinées telles quelles. Sans tournée calculée (ex. juste après un
     // import), on garde l'affichage « tous les points en gris ».
     const coursiers = await appelerApi(`${API}/tournee`);
-    const aDesTournees = coursiers.some(c => c.tournee?.chemin?.length > 0);
-    displayTournees(coursiers, tourneeLayer, zoneTournees);
-    displayPointsNonAssignes(
-      await appelerApi(`${API}/${aDesTournees ? 'points-non-assignes' : 'points-livraisons'}`),
-      tourneeLayer, zoneTournees);
+    await redessinerTournees(coursiers);
 
     // Les tournées affichées ne contiennent pas la nouvelle livraison.
     afficherStatut(
@@ -462,8 +555,7 @@ async function restaurerDepuisBackend() {
   try {
     const coursiers = await appelerApi(`${API}/tournee`);
     const aDesTournees = coursiers.some(c => c.tournee?.chemin?.length > 0);
-    displayTournees(coursiers, tourneeLayer, zoneTournees);
-    displayPointsNonAssignes(await appelerApi(`${API}/points-non-assignes`), tourneeLayer, zoneTournees);
+    await redessinerTournees(coursiers);
     afficherStatut(aDesTournees
       ? 'Planification du serveur rechargée, avec ses tournées.'
       : 'Livraisons du serveur rechargées (points en gris sur la carte). ' +
