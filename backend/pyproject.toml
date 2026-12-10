@@ -7,3 +7,17 @@ pythonpath = ["."]
 testpaths = ["."]
 # importlib : plusieurs dossiers ont des tests sans __init__.py
 addopts = "--import-mode=importlib"
+
+# Couverture : on ne mesure que le code de l'application, pas les tests
+# ni les scripts de benchmark (lancés à la main, hors pytest).
+[tool.coverage.run]
+source = ["."]
+omit = [
+    ".venv/*",
+    "tests/*",
+    "*/test_*.py",
+    "benchmarks/*",
+]
+
+[tool.coverage.report]
+show_missing = true
