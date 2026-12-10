@@ -6,7 +6,12 @@
 pythonpath = ["."]
 testpaths = ["."]
 # importlib : plusieurs dossiers ont des tests sans __init__.py
-addopts = "--import-mode=importlib"
+addopts = "--import-mode=importlib -m 'not lent'"
+# Les tests lents (plusieurs minutes) sont exclus par défaut ;
+# les lancer avec : pytest -m lent -s (le dernier -m l'emporte).
+markers = [
+    "lent: test long (plusieurs minutes), exclu par défaut",
+]
 
 # Couverture : on ne mesure que le code de l'application, pas les tests
 # ni les scripts de benchmark (lancés à la main, hors pytest).
