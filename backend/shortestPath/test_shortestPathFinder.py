@@ -217,7 +217,8 @@ def test_limite_douze_livraisons(tmp_path):
     """demandeGrand12Lent.xml (fourni) : limite de Held-Karp, dont le temps
     croît de façon exponentielle (9 livraisons ~5 s, 11 ~1 min). Pas de
     limite de temps : on vérifie que le résultat reste correct et on affiche
-    la durée. Ignoré par défaut, lancer avec : pytest -m lent -s
+    la durée (~10 s). Lancé avec le reste de la suite ; seul :
+    pytest -m lent -s, ou l'exclure avec : pytest -m "not lent"
     """
     demande = charger_demande("demandeGrand12Lent.xml", tmp_path)
 
